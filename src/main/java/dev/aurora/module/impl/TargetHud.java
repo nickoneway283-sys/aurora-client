@@ -60,7 +60,7 @@ public class TargetHud extends Module {
 
         if (st == 2) { // 3: компактная «таблетка»
             int w = Render2D.textWidth(name) + Render2D.textWidth(hpText) + 26;
-            int[] pos = HudLayout.place("target", sw / 2 + 24, sh / 2 + 18, w, 18);
+            int[] pos = HudLayout.place("target", sw / 2 - w / 2, sh - 110, w, 18);
             Render2D.panel(ctx, pos[0], pos[1], w, 18, false);
             Render2D.roundRect(ctx, pos[0] + 5, pos[1] + 6, 6, 6, 3, barColor);
             Render2D.text(ctx, name, pos[0] + 15, pos[1] + 5, Theme.TEXT);
@@ -71,7 +71,7 @@ public class TargetHud extends Module {
         boolean withArmor = st == 1 && armor.get();
         int w = Math.max(120, Render2D.textWidth(name) + 50);
         int h = withArmor ? 44 : 30;
-        int[] pos = HudLayout.place("target", sw / 2 + 24, sh / 2 + 18, w, h);
+        int[] pos = HudLayout.place("target", sw / 2 - w / 2, sh - 110, w, h);
         int x = pos[0], y = pos[1];
         Render2D.panel(ctx, x, y, w, h, false);
 
@@ -98,7 +98,7 @@ public class TargetHud extends Module {
                          String name, String hpText, int sw, int sh) {
         int w = st == 3 ? 150 : 132;
         int h = st == 3 ? 50 : 52;
-        int[] pos = HudLayout.place("target", sw / 2 + 24, sh / 2 + 18, w, h);
+        int[] pos = HudLayout.place("target", sw / 2 - w / 2, sh - 110, w, h);
         int x = pos[0], y = pos[1];
         float sc = Math.max(0.01f, oa);
         ctx.getMatrices().pushMatrix();

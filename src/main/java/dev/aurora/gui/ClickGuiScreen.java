@@ -163,7 +163,7 @@ public class ClickGuiScreen extends Screen {
     private void drawHeader(DrawContext ctx, int x0, int y0, int W, int mx, int my, int accent) {
         Render2D.roundRect(ctx, x0 + 14, y0 + 14, 34, 34, 9, Render2D.alpha(accent, 70));
         Render2D.roundOutline(ctx, x0 + 14, y0 + 14, 34, 34, 9, Render2D.alpha(accent, 160));
-        Render2D.catIcon(ctx, x0 + 24, y0 + 24, accent);
+        dev.aurora.render.Logo.draw(ctx, x0 + 17, y0 + 17, 28);
 
         String[] parts = AuroraClient.NAME.split(" ", 2);
         int tx = x0 + 58;

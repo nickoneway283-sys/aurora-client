@@ -53,8 +53,11 @@ public class Watermark extends Module {
         int x = p[0], y = p[1];
         Render2D.panel(ctx, x, y, w, h, false);
         int cx = x + 6;
-        if (st == 0) Render2D.catIcon(ctx, x + 6, y + 1, Theme.accent(0f));
-        else if (st == 1) Render2D.catIcon2(ctx, x + 6, y + 1, Theme.accent(0.3f));
+        if (st == 0) dev.aurora.render.Logo.draw(ctx, x + 5, y + 1, 14);
+        else if (st == 1) {
+            Render2D.roundRect(ctx, x + 4, y + 1, 16, 14, 5, Render2D.alpha(Theme.accent(0.3f), 90));
+            dev.aurora.render.Logo.draw(ctx, x + 5, y + 1, 14);
+        }
         cx += iconW;
         if (st == 3) {   // плашка-тег «CAT»
             int tw = Render2D.textWidth(shown) + 8;

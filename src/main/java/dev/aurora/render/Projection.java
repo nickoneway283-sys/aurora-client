@@ -66,4 +66,37 @@ public final class Projection {
         double x = d.dotProduct(r), y = d.dotProduct(u);
         return new float[]{(float) (cx + x / z * scale * xs), (float) (cy - y / z * scale)};
     }
+
+    private static float[] projectClamped(Vec3d p) {
+        Vec3d d = p.subtract(cam);
+        double z = Math.max(0.1, d.dotProduct(f));
+        double x = d.dotProduct(r), y = d.dotProduct(u);
+        return new float[]{(float) (cx + x / z * scale * xs), (float) (cy - y / z * scale)};
+    }
+
+    /** Отрезок, обрезанный по ближней плоскости: {x1, y1, x2, y2} или null, если он целиком позади камеры. */
+    public static float[] segment(Vec3d a, Vec3d b) {
+        double da = a.subtract(cam).dotProduct(f) - 0.1, db = b.subtract(cam).dotProduct(f) - 0.1;
+        if (da < 0 && db < 0) return null;
+        Vec3d pa = a, pb = b;
+        if (da < 0) pa = a.add(b.subtract(a).multiply(da / (da - db)));
+        else if (db < 0) pb = a.add(b.subtract(a).multiply(da / (da - db)));
+        float[] s1 = projectClamped(pa), s2 = projectClamped(pb);
+        return new float[]{s1[0], s1[1], s2[0], s2[1]};
+    }
+
+    /** Многоугольник в экранных координатах с обрезкой по ближней плоскости. */
+    public static float[][] polygon(java.util.List<Vec3d> pts) {
+        java.util.List<Vec3d> out = new java.util.ArrayList<>();
+        int n = pts.size();
+        for (int i = 0; i < n; i++) {
+            Vec3d a = pts.get(i), b = pts.get((i + 1) % n);
+            double da = a.subtract(cam).dotProduct(f) - 0.1, db = b.subtract(cam).dotProduct(f) - 0.1;
+            if (da >= 0) out.add(a);
+            if ((da >= 0) != (db >= 0)) out.add(a.add(b.subtract(a).multiply(da / (da - db))));
+        }
+        float[][] res = new float[out.size()][];
+        for (int i = 0; i < res.length; i++) res[i] = projectClamped(out.get(i));
+        return res;
+    }
 }

@@ -47,6 +47,7 @@ public final class ModuleManager {
         MODULES.add(new Coordinates());
         MODULES.add(new Info());
         MODULES.add(new FtHelper());
+        MODULES.add(new RadiusHelper());
         // CLIENT
         MODULES.add(new Sprint());
         MODULES.add(new Optimizer());

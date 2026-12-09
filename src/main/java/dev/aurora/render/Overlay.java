@@ -19,8 +19,67 @@ public final class Overlay {
     }
 
     public static void line3(DrawContext c, Vec3d a, Vec3d b, int color) {
-        float[] p = Projection.project(a), q = Projection.project(b);
-        if (p != null && q != null) Draw.line(c, p[0], p[1], q[0], q[1], color, false);
+        thickLine3(c, a, b, color, 1f);
+    }
+
+    /** Линия в мире с обрезкой по камере и экрану; width — толщина в пикселях. */
+    public static void thickLine3(DrawContext c, Vec3d a, Vec3d b, int color, float width) {
+        float[] s = Projection.segment(a, b);
+        if (s != null) screenLine(c, s[0], s[1], s[2], s[3], color, width);
+    }
+
+    /** Экранная линия, обрезанная по границам экрана (алгоритм Лианга — Барски). */
+    public static void screenLine(DrawContext c, float x1, float y1, float x2, float y2, int color, float width) {
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        float xmin = -8, ymin = -8, xmax = win.getScaledWidth() + 8, ymax = win.getScaledHeight() + 8;
+        float dx = x2 - x1, dy = y2 - y1, t0 = 0, t1 = 1;
+        float[] pp = {-dx, dx, -dy, dy};
+        float[] qq = {x1 - xmin, xmax - x1, y1 - ymin, ymax - y1};
+        for (int i = 0; i < 4; i++) {
+            if (pp[i] == 0) {
+                if (qq[i] < 0) return;
+            } else {
+                float t = qq[i] / pp[i];
+                if (pp[i] < 0) { if (t > t1) return; if (t > t0) t0 = t; }
+                else { if (t < t0) return; if (t < t1) t1 = t; }
+            }
+        }
+        float ax = x1 + t0 * dx, ay = y1 + t0 * dy, bx = x1 + t1 * dx, by = y1 + t1 * dy;
+        Draw.line(c, ax, ay, bx, by, color, false);
+        int n = Math.round(width);
+        if (n >= 2) Draw.line(c, ax, ay + 1, bx, by + 1, color, false);
+        if (n >= 3) Draw.line(c, ax + 1, ay, bx + 1, by, color, false);
+        if (n >= 4) Draw.line(c, ax - 1, ay - 1, bx - 1, by - 1, color, false);
+    }
+
+    /** Заливка выпуклого/простого многоугольника построчно (чётно-нечётное правило). */
+    public static void fillPoly(DrawContext c, float[][] p, int color) {
+        if (p == null || p.length < 3) return;
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        int sw = win.getScaledWidth(), sh = win.getScaledHeight();
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (float[] q : p) { minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); }
+        int y0 = Math.max(0, (int) Math.floor(minY)), y1 = Math.min(sh, (int) Math.ceil(maxY));
+        float[] xs = new float[p.length];
+        for (int y = y0; y < y1; y++) {
+            float yc = y + 0.5f;
+            int n = 0;
+            for (int i = 0; i < p.length; i++) {
+                float[] a = p[i], b = p[(i + 1) % p.length];
+                if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) {
+                    xs[n++] = a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                }
+            }
+            java.util.Arrays.sort(xs, 0, n);
+            for (int i = 0; i + 1 < n; i += 2) {
+                int xa = Math.max(0, (int) xs[i]), xb = Math.min(sw, (int) xs[i + 1]);
+                if (xb > xa) c.fill(xa, y, xb, y + 1, color);
+            }
+        }
+    }
+
+    public static void fillPolygon3(DrawContext c, java.util.List<Vec3d> pts, int color) {
+        fillPoly(c, Projection.polygon(pts), color);
     }
 
     /** 12 рёбер параллелепипеда. */

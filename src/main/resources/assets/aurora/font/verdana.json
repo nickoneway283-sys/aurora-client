@@ -3,8 +3,8 @@
     {
       "type": "ttf",
       "file": "aurora:verdana.ttf",
-      "size": 9.5,
-      "oversample": 6.0,
+      "size": 10.0,
+      "oversample": 12.0,
       "shift": [
         0.0,
         0.0

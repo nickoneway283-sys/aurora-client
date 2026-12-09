@@ -44,7 +44,8 @@ public class ArrayListHud extends Module {
         }
         boolean tagLeft = t.listStyle == Theme.ListStyle.TAG_LEFT;
         int[] pos = HudLayout.place("arraylist", tagLeft ? 4 : sw - 4 - maxW, 4, maxW, (int) totalH + 1);
-        int right = pos[0] + maxW;
+        // список зеркалится: у левого края он растёт вправо, у правого — влево
+        boolean onLeft = pos[0] + maxW / 2 < sw / 2;
 
         float y = pos[1];
         int i = 0;
@@ -55,35 +56,34 @@ public class ArrayListHud extends Module {
             int bg = Render2D.alpha(t.hudBg, (int) (bgAlpha.get() * e));
             int accent = Render2D.mulAlpha(Theme.accent(i * 0.25f), e);
             int iy = (int) y;
+            int w = tw + (t.listStyle == Theme.ListStyle.PILL ? 12 : t.listStyle == Theme.ListStyle.TAG_LEFT ? 14 : 10);
+            int x = onLeft ? (int) (pos[0] - w + w * e) : (int) (pos[0] + maxW - w * e);
 
             switch (t.listStyle) {
-                case BAR_RIGHT -> {
-                    int w = tw + 10;
-                    int x = (int) (right - w * e);
+                case BAR_RIGHT, LINE_LEFT -> {
                     Render2D.roundRect(ctx, x, iy, w, h, Math.max(1, t.radius / 2), bg);
-                    Render2D.roundRect(ctx, x + w - 2, iy + 2, 2, h - 4, 1, accent);
-                    Render2D.text(ctx, m.name, x + 4, iy + 2, accent);
+                    if (onLeft) {
+                        Render2D.roundRect(ctx, x, iy + 2, 2, h - 4, 1, accent);
+                        Render2D.text(ctx, m.name, x + 5, iy + 2, accent);
+                    } else {
+                        Render2D.roundRect(ctx, x + w - 2, iy + 2, 2, h - 4, 1, accent);
+                        Render2D.text(ctx, m.name, x + 4, iy + 2, accent);
+                    }
                 }
                 case PILL -> {
-                    int w = tw + 12;
-                    int x = (int) (right - w * e);
                     Render2D.roundRect(ctx, x, iy, w, h, h / 2, bg);
                     Render2D.roundOutline(ctx, x, iy, w, h, h / 2, Render2D.mulAlpha(accent, 0.55f));
                     Render2D.text(ctx, m.name, x + 6, iy + 2, accent);
                 }
                 case TAG_LEFT -> {
-                    int w = tw + 14;
-                    int x = (int) (pos[0] - w + w * e);
                     Render2D.roundRect(ctx, x, iy, w, h + 2, 4, bg);
-                    Render2D.roundRect(ctx, x + 3, iy + 3, 2, h - 4, 1, accent);
-                    Render2D.text(ctx, m.name, x + 9, iy + 3, Render2D.mulAlpha(Theme.TEXT, e));
-                }
-                case LINE_LEFT -> {
-                    int w = tw + 9;
-                    int x = (int) (right - w * e);
-                    ctx.fill(x, iy, x + w, iy + h, bg);
-                    ctx.fill(x, iy, x + 1, iy + h, accent);
-                    Render2D.text(ctx, m.name, x + 5, iy + 2, accent);
+                    if (onLeft) {
+                        Render2D.roundRect(ctx, x + 3, iy + 3, 2, h - 4, 1, accent);
+                        Render2D.text(ctx, m.name, x + 9, iy + 3, Render2D.mulAlpha(Theme.TEXT, e));
+                    } else {
+                        Render2D.roundRect(ctx, x + w - 5, iy + 3, 2, h - 4, 1, accent);
+                        Render2D.text(ctx, m.name, x + 5, iy + 3, Render2D.mulAlpha(Theme.TEXT, e));
+                    }
                 }
             }
             y += (h + (tagLeft ? 4 : 1)) * e;
