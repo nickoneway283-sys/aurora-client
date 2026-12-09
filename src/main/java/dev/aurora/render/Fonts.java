@@ -7,10 +7,10 @@ import net.minecraft.util.Identifier;
 
 /** Выбор шрифта интерфейса. Файлы шрифтов лежат в assets/aurora/font. */
 public final class Fonts {
-    public static final String[] NAMES = {"Default", "Inter", "Fira Sans", "Carlito", "DejaVu", "Comic", "Mono"};
-    private static final String[] IDS = {null, "inter", "fira", "carlito", "dejavu", "comic", "mono"};
+    public static final String[] NAMES = {"Arial", "Verdana", "Courier New", "Minecraft"};
+    private static final String[] IDS = {"arial", "verdana", "courier", null};
     private static Style style = Style.EMPTY;
-    private static int index;
+    private static int index = -1;
 
     private Fonts() {}
 

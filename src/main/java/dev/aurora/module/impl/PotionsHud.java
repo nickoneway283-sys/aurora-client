@@ -14,7 +14,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 /** Список активных эффектов под ватермаркой. */
 public class PotionsHud extends Module {
     public PotionsHud() {
-        super("Potions", "Active status effects", Category.HUD, true);
+        super("Potions", "Список активных эффектов", Category.HUD, true);
     }
 
     @Override
@@ -27,6 +27,7 @@ public class PotionsHud extends Module {
         int maxName = 0, maxTime = 0;
 
         for (StatusEffectInstance e : mc.player.getStatusEffects()) {
+            if (!e.shouldShowIcon()) continue;
             String n = e.getEffectType().value().getName().getString();
             if (e.getAmplifier() > 0) n += " " + (e.getAmplifier() + 1);
             String t;

@@ -19,7 +19,7 @@ public class ChinaHat extends Module {
     private final Setting.Bool others = add(new Setting.Bool("On other players", true));
 
     public ChinaHat() {
-        super("ChinaHat", "Cosmetic hat above the head", Category.VISUALS, false);
+        super("ChinaHat", "Шляпа над головой (4 стиля)", Category.VISUALS, false);
     }
 
     @Override

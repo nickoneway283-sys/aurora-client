@@ -153,6 +153,21 @@ public final class Render2D {
         c.fill(x + 6, y + 11, x + 8, y + 12, 0xFFFFB3D9); // нос
     }
 
+    /** Второй кот: круглая мордочка, острые уши, глаза-щёлки и усы (14x14). */
+    public static void catIcon2(DrawContext c, int x, int y, int color) {
+        int dark = 0xFF14101C;
+        for (int r = 0; r < 4; r++) {                       // уши-треугольники
+            c.fill(x, y + 3 - r, x + 1 + r, y + 4 - r, color);
+            c.fill(x + 14 - 1 - r, y + 3 - r, x + 14, y + 4 - r, color);
+        }
+        roundRect(c, x + 1, y + 3, 12, 10, 5, color);       // голова
+        c.fill(x + 3, y + 7, x + 6, y + 8, dark);           // глаза-щёлки
+        c.fill(x + 8, y + 7, x + 11, y + 8, dark);
+        c.fill(x + 6, y + 9, x + 8, y + 10, dark);          // нос
+        c.fill(x - 2, y + 9, x + 2, y + 10, alpha(color, 200)); // усы
+        c.fill(x + 12, y + 9, x + 16, y + 10, alpha(color, 200));
+    }
+
     // ───────────────────────── HUD-панели ─────────────────────────
 
     /** Минималистичная HUD-панель: без линий и теней по умолчанию. */

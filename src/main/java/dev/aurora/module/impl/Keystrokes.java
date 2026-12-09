@@ -13,7 +13,7 @@ public class Keystrokes extends Module {
     private final Animation[] anims = new Animation[7];
 
     public Keystrokes() {
-        super("Keystrokes", "WASD, space and mouse buttons", Category.HUD, true);
+        super("Keystrokes", "Показ нажатых WASD, пробела и кнопок мыши", Category.HUD, true);
         for (int i = 0; i < anims.length; i++) anims[i] = new Animation(0, 18);
     }
 

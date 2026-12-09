@@ -15,12 +15,13 @@ import net.minecraft.client.network.PlayerListEntry;
 
 /** Компактная плашка слева сверху: [кот] Cat Visuals | ник | fps | ping. */
 public class Watermark extends Module {
+    private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2", "3", "4"));
     private final Setting.Bool user = add(new Setting.Bool("Username", true));
     private final Setting.Bool fps = add(new Setting.Bool("FPS", true));
     private final Setting.Bool ping = add(new Setting.Bool("Ping", true));
 
     public Watermark() {
-        super("Watermark", "Client info pill in the top-left", Category.HUD, true);
+        super("Watermark", "Плашка с названием клиента, ником, FPS и пингом (4 стиля)", Category.HUD, true);
     }
 
     @Override
@@ -36,17 +37,33 @@ public class Watermark extends Module {
         final int h = 16;
         String name = AuroraClient.NAME;
 
-        int w = 6 + 14 + 5 + Render2D.textWidth(name) + 6;
+        int st = style.index();
+        String shown = st == 2 ? "c a t" : st == 3 ? "CAT" : name;
+        int iconW = st < 2 ? 14 + 5 : 0;
+        int w = 6 + iconW + Render2D.textWidth(shown) + (st == 2 ? 6 + Render2D.textWidth("visuals") : 0) + 6;
         for (String p : parts) w += 11 + Render2D.textWidth(p);
         w += 2;
 
         int[] p = HudLayout.place("watermark", 6, 6, w, h);
         int x = p[0], y = p[1];
         Render2D.panel(ctx, x, y, w, h, false);
-        Render2D.catIcon(ctx, x + 6, y + 1, Theme.accent(0f));
-
-        int cx = x + 6 + 14 + 5;
-        cx += Render2D.gradientText(ctx, name, cx, y + 4, 0.4f);
+        int cx = x + 6;
+        if (st == 0) Render2D.catIcon(ctx, x + 6, y + 1, Theme.accent(0f));
+        else if (st == 1) Render2D.catIcon2(ctx, x + 6, y + 1, Theme.accent(0.3f));
+        cx += iconW;
+        if (st == 3) {   // плашка-тег «CAT»
+            int tw = Render2D.textWidth(shown) + 8;
+            Render2D.roundRectGradient(ctx, cx - 3, y + 2, tw, h - 4, 4, Theme.accent(0f), Theme.accent(0.5f), true);
+            Render2D.text(ctx, shown, cx + 1, y + 4, 0xFF14101C);
+            cx += tw - 3;
+        } else {
+            cx += Render2D.gradientText(ctx, shown, cx, y + 4, 0.4f);
+            if (st == 2) {
+                cx += 6;
+                Render2D.text(ctx, "visuals", cx, y + 4, Theme.DIM);
+                cx += Render2D.textWidth("visuals");
+            }
+        }
         for (int i = 0; i < parts.size(); i++) {
             cx += 5;
             ctx.fill(cx, y + 4, cx + 1, y + h - 4, Render2D.alpha(0xFFFFFFFF, 45)); // разделитель

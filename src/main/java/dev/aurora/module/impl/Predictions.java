@@ -31,7 +31,7 @@ public class Predictions extends Module {
     private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2"));
 
     public Predictions() {
-        super("Predictions", "Trajectory of thrown items", Category.VISUALS, false);
+        super("Predictions", "Траектория трезубца, жемчуга и зелий", Category.VISUALS, false);
     }
 
     @Override

@@ -28,6 +28,7 @@ public class AuroraClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        dev.aurora.render.Fonts.set(0);
         ModuleManager.init();
         ConfigManager.load("autosave");
 
@@ -56,6 +57,31 @@ public class AuroraClient implements ClientModInitializer {
                 client.setScreen(new ClickGuiScreen());
             }
             if (client.player != null) ModuleManager.onTick();
+        });
+
+        // анимация открытия инвентаря: плавный выезд снизу + затухание
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (!(screen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?>)) return;
+            if (!dev.aurora.module.impl.Animations.inventoryEnabled()) return;
+            final long start = System.currentTimeMillis();
+            final long dur = dev.aurora.module.impl.Animations.inventoryMillis();
+            final boolean[] pushed = {false};
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, td) -> {
+                float p = Math.min(1f, (System.currentTimeMillis() - start) / (float) dur);
+                if (p >= 1f) return;
+                float e = (1f - p) * (1f - p);
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().translate(0f, e * 24f);
+                pushed[0] = true;
+            });
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterRender(screen).register((s, ctx, mx, my, td) -> {
+                if (!pushed[0]) return;
+                pushed[0] = false;
+                ctx.getMatrices().popMatrix();
+                float p = Math.min(1f, (System.currentTimeMillis() - start) / (float) dur);
+                int a = (int) ((1f - p) * 120);
+                if (a > 0) ctx.fill(0, 0, s.width, s.height, a << 24);
+            });
         });
 
         // HudRenderCallback устарел: HUD теперь регистрируется как элемент

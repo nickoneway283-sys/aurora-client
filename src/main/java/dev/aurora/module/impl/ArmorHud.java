@@ -15,7 +15,7 @@ public class ArmorHud extends Module {
     };
 
     public ArmorHud() {
-        super("ArmorHud", "Armor pieces above the hotbar", Category.HUD, true);
+        super("ArmorHud", "Броня над панелью предметов", Category.HUD, true);
     }
 
     @Override

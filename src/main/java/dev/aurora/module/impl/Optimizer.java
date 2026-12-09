@@ -25,7 +25,7 @@ public class Optimizer extends Module {
     private int ticks;
 
     public Optimizer() {
-        super("Optimizer", "Lower graphics quality to gain FPS", Category.CLIENT, false);
+        super("Optimizer", "Снижает качество графики для повышения FPS", Category.CLIENT, false);
     }
 
     @SuppressWarnings("unchecked")

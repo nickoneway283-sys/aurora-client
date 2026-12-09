@@ -15,6 +15,6 @@ public class Viewmodel extends Module {
     public final Setting.Num rotZ = add(new Setting.Num("Rotate Z", 0, -90, 90, 1));
 
     public Viewmodel() {
-        super("Viewmodel", "Move, scale and rotate hands", Category.VISUALS, false);
+        super("Viewmodel", "Положение, размер и поворот рук от первого лица", Category.VISUALS, false);
     }
 }

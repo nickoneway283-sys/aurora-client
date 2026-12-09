@@ -43,6 +43,10 @@ public class ClickGuiScreen extends Screen {
     private int dragX, dragW;
     private Category moving;
     private String hoverDesc;
+    private boolean closing, finished;
+    private double scrollY;
+    private Setting.ColorPick dragColor;
+    private int dragPart, colX, colY, colW;
 
     private static final class Hit {
         final int x, y, w, h, type; // 0 = модуль, 1 = настройка, 3 = заголовок панели
@@ -90,17 +94,24 @@ public class ClickGuiScreen extends Screen {
         hoverDesc = null;
         Theme t = Theme.current();
         float o = open.get();
+        if (closing && o < 0.04f && !finished) {
+            finished = true;
+            super.close();
+            return;
+        }
 
         if (Interface.dim) ctx.fill(0, 0, width, height, Render2D.alpha(0x000000, (int) (120 * o)));
 
         if (dragging != null) updateSlider(mx);
+        if (dragColor != null) updateColor(mx, my);
 
         Category[] cats = Category.values();
         PW = Math.max(88, Math.min(116, (width - 24 - (cats.length - 1) * GAP) / cats.length));
         for (int i = 0; i < cats.length; i++) drawPanel(ctx, t, cats[i], i, cats.length, mx, my, o);
 
-        String foot = hoverDesc != null ? hoverDesc : "LMB toggle   RMB settings   MMB bind   drag header to move";
-        if (binding != null) foot = "Press a key for " + binding.name + "   (ESC cancel, DEL clear)";
+        String foot = hoverDesc != null ? hoverDesc
+                : "ЛКМ — вкл/выкл   ПКМ — настройки   СКМ — клавиша   тяните заголовок, чтобы двигать   колесо — прокрутка";
+        if (binding != null) foot = "Нажмите клавишу для «" + binding.name + "»   (ESC — отмена, DEL — убрать)";
         Render2D.textCentered(ctx, foot, width / 2, height - 16, Render2D.mulAlpha(Theme.DIM, o));
     }
 
@@ -110,6 +121,20 @@ public class ClickGuiScreen extends Screen {
             if (mx >= p[0] && mx < p[0] + p[2] && my >= p[1] && my < p[1] + p[3]) return true;
         }
         return false;
+    }
+
+    @Override
+    public void close() {
+        if (!closing) {
+            closing = true;
+            open.setTarget(0f);
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        scrollY = Math.min(40, Math.max(-600, scrollY + vertical * 22));
+        return true;
     }
 
     @Override
@@ -124,13 +149,14 @@ public class ClickGuiScreen extends Screen {
     }
 
     private int baseY() {
-        return Math.max(14, height / 5);
+        return Math.max(10, height / 7) + (int) scrollY;
     }
 
     private void drawPanel(DrawContext ctx, Theme t, Category cat, int index, int n, int mx, int my, float o) {
         double[] off = OFFSET.computeIfAbsent(cat, k -> new double[2]);
         int x = baseX(index, n) + (int) off[0];
-        int y = baseY() + (int) off[1] + (int) ((1 - o) * 14);
+        float po = Math.max(0f, Math.min(1f, o * 1.4f - index * 0.1f)); // панели выезжают по очереди
+        int y = baseY() + (int) off[1] + (int) ((1 - po) * (1 - po) * 26);
 
         List<Module> mods = ModuleManager.byCategory(cat);
         int h = HEAD + 2;
@@ -159,6 +185,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private int rowHeight(Setting s) {
+        if (s instanceof Setting.ColorPick) return 64;
         return s instanceof Setting.Num ? 24 : 16;
     }
 
@@ -236,6 +263,28 @@ public class ClickGuiScreen extends Screen {
             return 24;
         }
 
+        if (s instanceof Setting.ColorPick cp) {
+            Render2D.text(ctx, s.name, x + 6, y + 3, 0xFFB8BDD0);
+            Render2D.roundRect(ctx, x + w - 24, y + 2, 18, 8, 2, cp.get());
+            int tx = x + 6, tw = w - 12, hy = y + 14, sy = y + 25, shh = 36;
+            for (int i = 0; i < tw; i += 2) {
+                ctx.fill(tx + i, hy, tx + Math.min(tw, i + 2), hy + 7, Theme.hsv(i * 360f / tw, 1f, 1f));
+            }
+            int hx = tx + (int) (cp.h / 360f * (tw - 1));
+            ctx.fill(hx - 1, hy - 1, hx + 1, hy + 8, 0xFFFFFFFF);
+            for (int i = 0; i < tw; i += 2) {
+                for (int j = 0; j < shh; j += 3) {
+                    ctx.fill(tx + i, sy + j, tx + Math.min(tw, i + 2), sy + Math.min(shh, j + 3),
+                            Theme.hsv(cp.h, i / (float) (tw - 1), 1f - j / (float) (shh - 1)));
+                }
+            }
+            int mxp = tx + (int) (cp.s * (tw - 1)), myp = sy + (int) ((1f - cp.v) * (shh - 1));
+            ctx.fill(mxp - 2, myp - 2, mxp + 3, myp + 3, 0xFF000000);
+            ctx.fill(mxp - 1, myp - 1, mxp + 2, myp + 2, 0xFFFFFFFF);
+            if (active) hits.add(new Hit(tx, y + 13, tw, 50, 1, m, s, null));
+            return 64;
+        }
+
         if (s instanceof Setting.Button) {
             Render2D.roundRect(ctx, x + 6, y + 1, w - 12, 14, 3, 0x30FFFFFF);
             Render2D.textCentered(ctx, s.name, x + w / 2, y + 4, Theme.TEXT);
@@ -258,6 +307,17 @@ public class ClickGuiScreen extends Screen {
     private void updateSlider(double mx) {
         double pct = Math.max(0, Math.min(1, (mx - dragX - 0.0) / (double) dragW));
         dragging.set(dragging.min + pct * (dragging.max - dragging.min));
+    }
+
+    private void updateColor(double mx, double my) {
+        double px = Math.max(0, Math.min(1, (mx - colX) / (double) Math.max(1, colW - 1)));
+        if (dragPart == 1) {
+            dragColor.h = (float) Math.min(359.9, px * 360.0);
+        } else {
+            double py = Math.max(0, Math.min(1, (my - (colY + 12)) / 35.0));
+            dragColor.s = (float) px;
+            dragColor.v = (float) (1.0 - py);
+        }
     }
 
     @Override
@@ -290,6 +350,13 @@ public class ClickGuiScreen extends Screen {
                     Setting s = h.setting;
                     if (s instanceof Setting.Bool b && button == 0) {
                         b.toggle();
+                    } else if (s instanceof Setting.ColorPick cp && button == 0) {
+                        dragColor = cp;
+                        colX = h.x;
+                        colY = h.y;
+                        colW = h.w;
+                        dragPart = (my - h.y) < 11 ? 1 : 2;
+                        updateColor(mx, my);
                     } else if (s instanceof Setting.Button bt) {
                         if (button == 0) bt.run();
                     } else if (s instanceof Setting.Mode md) {
@@ -317,6 +384,10 @@ public class ClickGuiScreen extends Screen {
             updateSlider(click.x());
             return true;
         }
+        if (dragColor != null) {
+            updateColor(click.x(), click.y());
+            return true;
+        }
         if (moving != null) {
             double[] off = OFFSET.computeIfAbsent(moving, k -> new double[2]);
             off[0] += dx;
@@ -329,6 +400,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseReleased(Click click) {
         dragging = null;
+        dragColor = null;
         moving = null;
         return super.mouseReleased(click);
     }

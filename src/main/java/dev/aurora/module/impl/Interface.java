@@ -17,10 +17,10 @@ public class Interface extends Module {
     private final Setting.Bool shadowSetting;
     private final Setting.Bool dimSetting;
     private final Setting.Bool custom;
-    private final Setting.Num hue1, hue2, sat;
+    private final Setting.ColorPick col1, col2;
 
     public Interface() {
-        super("Interface", "Style, font and colors", Category.CLIENT, true);
+        super("Interface", "Стиль, шрифт и цвета клиента", Category.CLIENT, true);
         visibleInList = false;
 
         Theme[] themes = Theme.values();
@@ -33,12 +33,10 @@ public class Interface extends Module {
         shadowSetting = add(new Setting.Bool("Shadows", false));
         dimSetting = add(new Setting.Bool("Dim background", true));
         custom = add(new Setting.Bool("Custom colors", false));
-        hue1 = add(new Setting.Num("Color 1 hue", 280, 0, 360, 1));
-        hue2 = add(new Setting.Num("Color 2 hue", 330, 0, 360, 1));
-        sat = add(new Setting.Num("Saturation", 0.75, 0.2, 1.0, 0.05));
-        hue1.visible = custom::get;
-        hue2.visible = custom::get;
-        sat.visible = custom::get;
+        col1 = add(new Setting.ColorPick("Color 1", 0xFFC084FC));
+        col2 = add(new Setting.ColorPick("Color 2", 0xFFF472B6));
+        col1.visible = custom::get;
+        col2.visible = custom::get;
     }
 
     /** Модуль настроек нельзя выключить. */
@@ -56,8 +54,8 @@ public class Interface extends Module {
         dim = dimSetting.get();
         Theme.custom = custom.get();
         if (Theme.custom) {
-            Theme.customA = Theme.hsv((float) hue1.get(), (float) sat.get(), 1f);
-            Theme.customB = Theme.hsv((float) hue2.get(), (float) sat.get(), 1f);
+            Theme.customA = col1.get();
+            Theme.customB = col2.get();
         }
     }
 }

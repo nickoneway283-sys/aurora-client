@@ -10,7 +10,7 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class Projection {
     private static Vec3d cam, f, r, u;
-    private static double scale, cx, cy;
+    private static double scale, cx, cy, xs = 1.0;
 
     private Projection() {}
 
@@ -44,7 +44,14 @@ public final class Projection {
         scale = (h / 2.0) / Math.tan(fov / 2.0);
         cx = w / 2.0;
         cy = h / 2.0;
+        xs = dev.aurora.module.impl.AspectRatio.factor();
         return true;
+    }
+
+    /** Размер одного блока в экранных пикселях на глубине точки (0, если точка позади камеры). */
+    public static float unit(Vec3d p) {
+        double z = p.subtract(cam).dotProduct(f);
+        return z < 0.1 ? 0f : (float) (scale / z);
     }
 
     public static boolean thirdPerson() {
@@ -57,6 +64,6 @@ public final class Projection {
         double z = d.dotProduct(f);
         if (z < 0.1) return null;
         double x = d.dotProduct(r), y = d.dotProduct(u);
-        return new float[]{(float) (cx + x / z * scale), (float) (cy - y / z * scale)};
+        return new float[]{(float) (cx + x / z * scale * xs), (float) (cy - y / z * scale)};
     }
 }

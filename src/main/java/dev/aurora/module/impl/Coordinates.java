@@ -15,7 +15,7 @@ public class Coordinates extends Module {
     private final Setting.Bool convert = add(new Setting.Bool("Dimension conversion", false));
 
     public Coordinates() {
-        super("Coordinates", "XYZ under the watermark", Category.INFO, true);
+        super("Coordinates", "Ваши координаты под ватермаркой", Category.INFO, true);
     }
 
     @Override

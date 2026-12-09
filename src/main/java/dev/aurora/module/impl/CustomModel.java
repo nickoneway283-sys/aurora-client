@@ -14,7 +14,7 @@ public class CustomModel extends Module {
     public final Setting.Mode model = add(new Setting.Mode("Model", 0, "Cat", "Rabbit", "Custom"));
 
     public CustomModel() {
-        super("CustomModel", "Replace your skin with a custom one (client-side)", Category.VISUALS, false);
+        super("CustomModel", "Подмена вашего скина (виден только вам)", Category.VISUALS, false);
     }
 
     public Identifier texture() {

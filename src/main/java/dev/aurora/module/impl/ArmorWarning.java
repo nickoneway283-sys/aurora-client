@@ -23,7 +23,7 @@ public class ArmorWarning extends Module {
     private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2"));
 
     public ArmorWarning() {
-        super("ArmorWarning", "Warns when armor is about to break", Category.HUD, true);
+        super("ArmorWarning", "Предупреждает, что броня скоро сломается", Category.HUD, true);
     }
 
     @Override

@@ -11,7 +11,7 @@ public class Configs extends Module {
     private final Setting.Mode slot = add(new Setting.Mode("Slot", 0, "1", "2", "3", "4", "5"));
 
     public Configs() {
-        super("Configs", "Save and load settings in 5 slots", Category.CLIENT, true);
+        super("Configs", "Сохранение и загрузка настроек (5 слотов)", Category.CLIENT, true);
         visibleInList = false;
         add(new Setting.Button("Save", () -> {
             boolean ok = ConfigManager.save("slot" + (slot.index() + 1));

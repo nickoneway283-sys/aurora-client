@@ -56,7 +56,7 @@ public class FtHelper extends Module {
     private long lastStart;
 
     public FtHelper() {
-        super("FT Helper", "Radius and timers for trap / plast / disorientation", Category.INFO, false);
+        super("FT Helper", "Радиус и таймер Трапки, Пласта и Дезориентации", Category.INFO, false);
     }
 
     /** Вызывается из событий использования предмета/блока (клиентская сторона). */

@@ -18,7 +18,7 @@ public class ArrayListHud extends Module {
     private final Setting.Num bgAlpha = add(new Setting.Num("Background", 170, 0, 255, 5));
 
     public ArrayListHud() {
-        super("ArrayList", "Enabled modules list", Category.HUD, true);
+        super("ArrayList", "Список включённых функций", Category.HUD, true);
         visibleInList = false;
     }
 

@@ -16,6 +16,7 @@ public final class ModuleManager {
 
     public static void init() {
         // порядок регистрации = порядок в ClickGUI
+        // HUD
         MODULES.add(new Watermark());
         MODULES.add(new ArrayListHud());
         MODULES.add(new Keystrokes());
@@ -23,18 +24,30 @@ public final class ModuleManager {
         MODULES.add(new PotionsHud());
         MODULES.add(new TargetHud());
         MODULES.add(new ArmorWarning());
-
+        // VISUALS
         MODULES.add(new Viewmodel());
         MODULES.add(new CustomModel());
         MODULES.add(new ChinaHat());
+        MODULES.add(new Cosmetics());
+        MODULES.add(new Trails());
+        MODULES.add(new Fullbright());
+        MODULES.add(new AspectRatio());
+        // WORLD
+        MODULES.add(new TargetEsp());
+        MODULES.add(new JumpCircle());
+        MODULES.add(new BlockOutline());
+        MODULES.add(new BreakHighlight());
+        MODULES.add(new CustomParticles());
+        MODULES.add(new HitColor());
         MODULES.add(new Predictions());
-
+        // INFO
         MODULES.add(new Coordinates());
         MODULES.add(new Info());
         MODULES.add(new FtHelper());
-
+        // CLIENT
         MODULES.add(new Sprint());
         MODULES.add(new Optimizer());
+        MODULES.add(new Animations());
         MODULES.add(new Configs());
         MODULES.add(new Interface());
     }
@@ -57,6 +70,7 @@ public final class ModuleManager {
 
     public static void onTick() {
         MinecraftClient mc = MinecraftClient.getInstance();
+        Targeting.tick();
         long handle = mc.getWindow().getHandle();
         for (Module m : MODULES) {
             if (m.isEnabled()) m.onTick();

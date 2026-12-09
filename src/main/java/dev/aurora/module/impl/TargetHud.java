@@ -10,7 +10,6 @@ import dev.aurora.render.Render2D;
 import dev.aurora.render.Theme;
 import dev.aurora.setting.Setting;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
@@ -25,27 +24,14 @@ public class TargetHud extends Module {
     private final Setting.Bool armor = add(new Setting.Bool("Show armor", true));
 
     private final Animation hp = new Animation(1, 10);
-    private LivingEntity target;
-    private long lastSeen;
 
     public TargetHud() {
-        super("TargetHud", "Health of the entity you look at", Category.HUD, true);
-    }
-
-    @Override
-    public void onTick() {
-        Entity e = mc.targetedEntity;
-        long now = System.currentTimeMillis();
-        if (e instanceof LivingEntity le && le != mc.player) {
-            target = le;
-            lastSeen = now;
-        }
-        if (target != null && (target.isRemoved() || now - lastSeen > 4000)) target = null;
+        super("TargetHud", "Здоровье существа, на которое вы смотрите", Category.HUD, true);
     }
 
     @Override
     public void onRender(DrawContext ctx) {
-        LivingEntity shown = target;
+        LivingEntity shown = dev.aurora.module.Targeting.get();
         if (shown == null && HudLayout.editing()) shown = mc.player; // превью для перетаскивания
         if (shown == null) return;
 

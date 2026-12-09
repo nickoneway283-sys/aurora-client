@@ -64,6 +64,21 @@ public enum Theme {
         return custom ? customB : current.b;
     }
 
+    /** ARGB в {h 0..360, s, v}. */
+    public static float[] toHsv(int argb) {
+        float r = ((argb >> 16) & 255) / 255f, g = ((argb >> 8) & 255) / 255f, b = (argb & 255) / 255f;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
+        float h = 0;
+        if (d > 1e-5f) {
+            if (max == r) h = ((g - b) / d) % 6f;
+            else if (max == g) h = (b - r) / d + 2f;
+            else h = (r - g) / d + 4f;
+            h *= 60f;
+            if (h < 0) h += 360f;
+        }
+        return new float[]{h, max <= 0 ? 0 : d / max, max};
+    }
+
     /** HSV (h 0..360, s,v 0..1) в ARGB. */
     public static int hsv(float h, float s, float v) {
         h = ((h % 360f) + 360f) % 360f / 60f;

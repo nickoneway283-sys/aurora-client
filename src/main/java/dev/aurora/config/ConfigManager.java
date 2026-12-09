@@ -27,6 +27,35 @@ public final class ConfigManager {
         return FabricLoader.getInstance().getConfigDir().resolve("catvisuals");
     }
 
+    /** Имена сохранённых конфигов. */
+    public static java.util.List<String> list() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            Files.createDirectories(dir());
+            try (var st = Files.list(dir())) {
+                st.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".json"))
+                        .forEach(n -> out.add(n.substring(0, n.length() - 5)));
+            }
+        } catch (Exception ignored) {}
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    /** Открывает папку с конфигами в проводнике системы. */
+    public static boolean openFolder() {
+        try {
+            Files.createDirectories(dir());
+            String path = dir().toAbsolutePath().toString();
+            String os = System.getProperty("os.name", "").toLowerCase();
+            String[] cmd = os.contains("win") ? new String[]{"explorer.exe", path}
+                    : os.contains("mac") ? new String[]{"open", path} : new String[]{"xdg-open", path};
+            new ProcessBuilder(cmd).start();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static boolean save(String name) {
         if (loading) return false;
         try {
@@ -42,6 +71,7 @@ public final class ConfigManager {
                     if (s instanceof Setting.Bool b) st.addProperty(s.name, b.get());
                     else if (s instanceof Setting.Num n) st.addProperty(s.name, n.get());
                     else if (s instanceof Setting.Mode md) st.addProperty(s.name, md.index());
+                    else if (s instanceof Setting.ColorPick cp) st.addProperty(s.name, cp.get());
                 }
                 o.add("settings", st);
                 mods.add(m.name, o);
@@ -83,6 +113,7 @@ public final class ConfigManager {
                         if (s instanceof Setting.Bool b) b.set(v.getAsBoolean());
                         else if (s instanceof Setting.Num n) n.set(v.getAsDouble());
                         else if (s instanceof Setting.Mode md) md.setIndex(v.getAsInt());
+                        else if (s instanceof Setting.ColorPick cp) cp.setColor(v.getAsInt());
                     }
                 }
                 if (o.has("enabled")) m.setEnabled(o.get("enabled").getAsBoolean());

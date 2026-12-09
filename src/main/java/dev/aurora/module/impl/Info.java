@@ -17,7 +17,7 @@ public class Info extends Module {
     private double lastX, lastZ, speed;
 
     public Info() {
-        super("Info", "Speed (blocks/sec) under the coordinates", Category.INFO, true);
+        super("Info", "Скорость в блоках в секунду", Category.INFO, true);
     }
 
     @Override

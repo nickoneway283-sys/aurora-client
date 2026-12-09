@@ -10,7 +10,7 @@ public class Sprint extends Module {
     private boolean held;
 
     public Sprint() {
-        super("Sprint", "Keep sprinting while moving forward", Category.CLIENT, false);
+        super("Sprint", "Автоматический бег при движении вперёд", Category.CLIENT, false);
     }
 
     @Override

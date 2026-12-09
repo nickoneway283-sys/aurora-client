@@ -110,4 +110,25 @@ public abstract class Setting {
             action.run();
         }
     }
+
+    // ───────────── палитра цвета ─────────────
+    public static final class ColorPick extends Setting {
+        public float h, s, v;
+
+        public ColorPick(String name, int argb) {
+            super(name);
+            setColor(argb);
+        }
+
+        public void setColor(int argb) {
+            float[] hsv = dev.aurora.render.Theme.toHsv(argb);
+            h = hsv[0];
+            s = hsv[1];
+            v = hsv[2];
+        }
+
+        public int get() {
+            return dev.aurora.render.Theme.hsv(h, s, v);
+        }
+    }
 }
