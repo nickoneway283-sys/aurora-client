@@ -34,7 +34,7 @@ public class Info extends Module {
     public void onRender(DrawContext ctx) {
         if (!bps.get()) return;
         String text = String.format(Locale.ROOT, "%.2f bps", speed);
-        int[] p = HudLayout.place("bps", 6, 46, Render2D.badgeWidth(text), 16);
+        int[] p = HudLayout.place("bps", (mc.getWindow().getScaledWidth() - Render2D.badgeWidth(text)) / 2, 50, Render2D.badgeWidth(text), 16);
         Render2D.badgeChip(ctx, p[0], p[1], text, Theme.accent(0.9f));
     }
 }

@@ -40,9 +40,10 @@ public class ArrayListHud extends Module {
         for (Module m : list) {
             maxW = Math.max(maxW, Render2D.textWidth(m.name) + 12);
             float a = m.toggleAnim.get();
-            totalH += (h + 1) * (1f - (1f - a) * (1f - a));
+            totalH += (h + 4) * (1f - (1f - a) * (1f - a));
         }
-        int[] pos = HudLayout.place("arraylist", sw - 4 - maxW, 4, maxW, (int) totalH + 1);
+        boolean tagLeft = t.listStyle == Theme.ListStyle.TAG_LEFT;
+        int[] pos = HudLayout.place("arraylist", tagLeft ? 4 : sw - 4 - maxW, 4, maxW, (int) totalH + 1);
         int right = pos[0] + maxW;
 
         float y = pos[1];
@@ -70,6 +71,13 @@ public class ArrayListHud extends Module {
                     Render2D.roundOutline(ctx, x, iy, w, h, h / 2, Render2D.mulAlpha(accent, 0.55f));
                     Render2D.text(ctx, m.name, x + 6, iy + 2, accent);
                 }
+                case TAG_LEFT -> {
+                    int w = tw + 14;
+                    int x = (int) (pos[0] - w + w * e);
+                    Render2D.roundRect(ctx, x, iy, w, h + 2, 4, bg);
+                    Render2D.roundRect(ctx, x + 3, iy + 3, 2, h - 4, 1, accent);
+                    Render2D.text(ctx, m.name, x + 9, iy + 3, Render2D.mulAlpha(Theme.TEXT, e));
+                }
                 case LINE_LEFT -> {
                     int w = tw + 9;
                     int x = (int) (right - w * e);
@@ -78,7 +86,7 @@ public class ArrayListHud extends Module {
                     Render2D.text(ctx, m.name, x + 5, iy + 2, accent);
                 }
             }
-            y += (h + 1) * e;
+            y += (h + (tagLeft ? 4 : 1)) * e;
             i++;
         }
     }

@@ -1,7 +1,6 @@
 package dev.aurora.gui;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -9,30 +8,33 @@ import java.util.Map;
 
 import org.lwjgl.glfw.GLFW;
 
+import dev.aurora.AuroraClient;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.module.ModuleManager;
 import dev.aurora.module.impl.Interface;
 import dev.aurora.render.Animation;
+import dev.aurora.render.Lang;
 import dev.aurora.render.Render2D;
 import dev.aurora.render.Theme;
 import dev.aurora.setting.Setting;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 /**
- * ClickGUI в виде отдельных панелей по категориям, расположенных в ряд.
- * ЛКМ по модулю — вкл/выкл, ПКМ — раскрыть настройки, СКМ — назначить клавишу.
- * Панели можно перетаскивать за заголовок.
+ * ClickGUI в виде одного окна: шапка, поиск, вкладки категорий и сетка карточек модулей.
+ * ЛКМ по карточке — вкл/выкл, ПКМ — настройки, СКМ — назначить клавишу.
  */
 public class ClickGuiScreen extends Screen {
-    private static final int HEAD = 22, ROW = 17, GAP = 8;
-    private static final List<int[]> LAST_PANELS = new ArrayList<>();
-    private int PW = 116;
-    private static final EnumMap<Category, double[]> OFFSET = new EnumMap<>(Category.class);
+    private static final int CARD_H = 36, GAP = 8;
+    private static final int[][] PRESETS = {
+            {0, 0}, {0xFF7B86F0, 0xFF5C6BD8}, {0xFFA78BFA, 0xFF7C5CE0}, {0xFF4ADE80, 0xFF22A55B}, {0xFF9CA3AF, 0xFF6B7280}};
+    private static int[] last = new int[]{0, 0, 0, 0};
+    private static Category tab = Category.HUD;
 
     private final Animation open = new Animation(0, 12);
     private final Map<Module, Animation> hover = new HashMap<>();
@@ -41,28 +43,26 @@ public class ClickGuiScreen extends Screen {
     private Module binding;
     private Setting.Num dragging;
     private int dragX, dragW;
-    private Category moving;
-    private String hoverDesc;
-    private boolean closing, finished;
-    private double scrollY;
     private Setting.ColorPick dragColor;
     private int dragPart, colX, colY, colW;
+    private boolean closing, finished;
+    private double scroll;
+    private int contentH;
+    private String query = "";
+    private boolean searching;
+    private int cx0, cy0, cw, ch;
 
     private static final class Hit {
-        final int x, y, w, h, type; // 0 = модуль, 1 = настройка, 3 = заголовок панели
+        final int x, y, w, h, type; // 0 карточка, 1 настройка, 2 вкладка, 4 пресет цвета, 5 поиск
         final Module module;
         final Setting setting;
         final Category category;
+        final boolean clipped;
+        final int index;
 
-        Hit(int x, int y, int w, int h, int type, Module module, Setting setting, Category category) {
-            this.x = x;
-            this.y = y;
-            this.w = w;
-            this.h = h;
-            this.type = type;
-            this.module = module;
-            this.setting = setting;
-            this.category = category;
+        Hit(int x, int y, int w, int h, int type, Module m, Setting s, Category c, boolean clipped, int index) {
+            this.x = x; this.y = y; this.w = w; this.h = h; this.type = type;
+            this.module = m; this.setting = s; this.category = c; this.clipped = clipped; this.index = index;
         }
 
         boolean in(double mx, double my) {
@@ -71,7 +71,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     public ClickGuiScreen() {
-        super(Text.literal("Cat Visuals"));
+        super(Text.literal(AuroraClient.NAME));
         open.setTarget(1);
     }
 
@@ -85,42 +85,9 @@ public class ClickGuiScreen extends Screen {
         // свой фон рисуется в render()
     }
 
-    // ─────────────────────────── отрисовка ───────────────────────────
-
-    @Override
-    public void render(DrawContext ctx, int mx, int my, float delta) {
-        hits.clear();
-        LAST_PANELS.clear();
-        hoverDesc = null;
-        Theme t = Theme.current();
-        float o = open.get();
-        if (closing && o < 0.04f && !finished) {
-            finished = true;
-            super.close();
-            return;
-        }
-
-        if (Interface.dim) ctx.fill(0, 0, width, height, Render2D.alpha(0x000000, (int) (120 * o)));
-
-        if (dragging != null) updateSlider(mx);
-        if (dragColor != null) updateColor(mx, my);
-
-        Category[] cats = Category.values();
-        PW = Math.max(88, Math.min(116, (width - 24 - (cats.length - 1) * GAP) / cats.length));
-        for (int i = 0; i < cats.length; i++) drawPanel(ctx, t, cats[i], i, cats.length, mx, my, o);
-
-        String foot = hoverDesc != null ? hoverDesc
-                : "ЛКМ — вкл/выкл   ПКМ — настройки   СКМ — клавиша   тяните заголовок, чтобы двигать   колесо — прокрутка";
-        if (binding != null) foot = "Нажмите клавишу для «" + binding.name + "»   (ESC — отмена, DEL — убрать)";
-        Render2D.textCentered(ctx, foot, width / 2, height - 16, Render2D.mulAlpha(Theme.DIM, o));
-    }
-
-    /** Находится ли курсор над какой-либо панелью GUI (для перетаскивания HUD). */
+    /** Находится ли курсор над окном GUI (чтобы не перетаскивать HUD под ним). */
     public static boolean overPanel(double mx, double my) {
-        for (int[] p : LAST_PANELS) {
-            if (mx >= p[0] && mx < p[0] + p[2] && my >= p[1] && my < p[1] + p[3]) return true;
-        }
-        return false;
+        return mx >= last[0] && mx < last[0] + last[2] && my >= last[1] && my < last[1] + last[3];
     }
 
     @Override
@@ -132,180 +99,337 @@ public class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        scrollY = Math.min(40, Math.max(-600, scrollY + vertical * 22));
-        return true;
-    }
-
-    @Override
     public void removed() {
         dev.aurora.config.ConfigManager.save("autosave");
         super.removed();
     }
 
-    private int baseX(int index, int n) {
-        int total = n * PW + (n - 1) * GAP;
-        return (width - total) / 2 + index * (PW + GAP);
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        scroll -= vertical * 24;
+        return true;
     }
 
-    private int baseY() {
-        return Math.max(10, height / 7) + (int) scrollY;
+    private static String clip(String s, int max) {
+        if (Render2D.textWidth(s) <= max) return s;
+        while (s.length() > 1 && Render2D.textWidth(s + "…") > max) s = s.substring(0, s.length() - 1);
+        return s + "…";
     }
 
-    private void drawPanel(DrawContext ctx, Theme t, Category cat, int index, int n, int mx, int my, float o) {
-        double[] off = OFFSET.computeIfAbsent(cat, k -> new double[2]);
-        int x = baseX(index, n) + (int) off[0];
-        float po = Math.max(0f, Math.min(1f, o * 1.4f - index * 0.1f)); // панели выезжают по очереди
-        int y = baseY() + (int) off[1] + (int) ((1 - po) * (1 - po) * 26);
+    // ─────────────────────────── отрисовка ───────────────────────────
 
-        List<Module> mods = ModuleManager.byCategory(cat);
-        int h = HEAD + 2;
-        for (Module m : mods) h += ROW + 2 + (int) (settingsHeight(m) * m.expandAnim.get());
-        h += 4;
+    @Override
+    public void render(DrawContext ctx, int mx, int my, float delta) {
+        hits.clear();
+        Theme t = Theme.current();
+        float o = open.get();
+        if (closing && o < 0.04f && !finished) {
+            finished = true;
+            super.close();
+            return;
+        }
+        if (Interface.dim) ctx.fill(0, 0, width, height, Render2D.alpha(0x000000, (int) (130 * o)));
+        if (dragging != null) updateSlider(mx);
+        if (dragColor != null) updateColor(mx, my);
 
-        LAST_PANELS.add(new int[]{x, y, PW, h});
-        int r = t.radius;
-        if (Interface.shadows) Render2D.shadow(ctx, x, y, PW, h, r, 0xFF000000, 8);
-        Render2D.roundRect(ctx, x, y, PW, h, r, t.bg);
-        if (t.outline) Render2D.roundOutline(ctx, x, y, PW, h, r, Render2D.alpha(Theme.colorA(), 150));
+        int W = Math.min(440, width - 16), H = Math.min(310, height - 16);
+        int x0 = (width - W) / 2, y0 = (height - H) / 2;
+        last = new int[]{x0, y0, W, H};
 
-        // заголовок
-        Render2D.textCentered(ctx, cat.title, x + PW / 2, y + 7, Theme.TEXT);
-        Render2D.gradientH(ctx, x + 12, y + HEAD - 3, PW - 24, 1, Theme.accent(index * 0.5f), Theme.accent(index * 0.5f + 1.6f));
-        hits.add(new Hit(x, y, PW, HEAD, 3, null, null, cat));
+        ctx.getMatrices().pushMatrix();
+        float s = 0.95f + 0.05f * o;
+        ctx.getMatrices().translate(width / 2f, height / 2f + (1 - o) * (1 - o) * 16);
+        ctx.getMatrices().scale(s, s);
+        ctx.getMatrices().translate(-width / 2f, -height / 2f);
 
-        int ry = y + HEAD + 2;
-        for (Module m : mods) ry += drawModule(ctx, t, m, x + 4, ry, PW - 8, mx, my);
+        Render2D.shadow(ctx, x0, y0, W, H, 14, 0xFF000000, 10);
+        Render2D.roundRect(ctx, x0, y0, W, H, 14, t.bg);
+        Render2D.roundOutline(ctx, x0, y0, W, H, 14, 0x22FFFFFF);
+
+        int accent = Theme.accent(0f);
+        drawHeader(ctx, x0, y0, W, mx, my, accent);
+        drawTabs(ctx, x0, y0 + 62, W, mx, my, accent);
+
+        cx0 = x0 + 14;
+        cy0 = y0 + 100;
+        cw = W - 28;
+        ch = H - 100 - 34;
+        drawContent(ctx, t, mx, my);
+        drawFooter(ctx, x0, y0, W, H, mx, my, accent);
+
+        ctx.getMatrices().popMatrix();
+    }
+
+    private void drawHeader(DrawContext ctx, int x0, int y0, int W, int mx, int my, int accent) {
+        Render2D.roundRect(ctx, x0 + 14, y0 + 14, 34, 34, 9, Render2D.alpha(accent, 70));
+        Render2D.roundOutline(ctx, x0 + 14, y0 + 14, 34, 34, 9, Render2D.alpha(accent, 160));
+        Render2D.catIcon(ctx, x0 + 24, y0 + 24, accent);
+
+        String[] parts = AuroraClient.NAME.split(" ", 2);
+        int tx = x0 + 58;
+        Render2D.text(ctx, parts[0] + " ", tx, y0 + 16, Theme.TEXT);
+        if (parts.length > 1) Render2D.text(ctx, parts[1], tx + Render2D.textWidth(parts[0] + " "), y0 + 16, accent);
+        Render2D.text(ctx, "v1.0  ·  by ", tx, y0 + 30, Theme.DIM_DARK);
+        Render2D.text(ctx, "nickoneway", tx + Render2D.textWidth("v1.0  ·  by "), y0 + 30, accent);
+
+        int sw = Math.min(170, W - 220), sx = x0 + W - 14 - sw, sy = y0 + 20;
+        Render2D.roundRect(ctx, sx, sy, sw, 22, 11, searching ? 0x28FFFFFF : 0x16FFFFFF);
+        Render2D.roundOutline(ctx, sx, sy, sw, 22, 11, searching ? Render2D.alpha(accent, 150) : 0x1AFFFFFF);
+        Render2D.roundOutline(ctx, sx + 9, sy + 6, 7, 7, 3, Theme.DIM_DARK);
+        ctx.fill(sx + 15, sy + 13, sx + 17, sy + 15, Theme.DIM_DARK);
+        String shown = query.isEmpty() && !searching ? "Поиск" : query + (searching && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
+        Render2D.text(ctx, clip(shown, sw - 34), sx + 22, sy + 7, query.isEmpty() ? Theme.DIM_DARK : Theme.TEXT);
+        hits.add(new Hit(sx, sy, sw, 22, 5, null, null, null, false, 0));
+    }
+
+    private void drawTabs(DrawContext ctx, int x0, int y, int W, int mx, int my, int accent) {
+        int bx = x0 + 14, bw = W - 28, bh = 28;
+        Render2D.roundRect(ctx, bx, y, bw, bh, 14, 0x12FFFFFF);
+        Render2D.roundOutline(ctx, bx, y, bw, bh, 14, 0x16FFFFFF);
+        Category[] cats = Category.values();
+        int tw = (bw - 8) / cats.length;
+        for (int i = 0; i < cats.length; i++) {
+            Category c = cats[i];
+            int tx = bx + 4 + i * tw;
+            boolean sel = c == tab && query.isEmpty();
+            boolean hov = mx >= tx && mx < tx + tw && my >= y && my < y + bh;
+            if (sel) {
+                Render2D.roundRectGradient(ctx, tx, y + 3, tw, bh - 6, 11, accent, Render2D.lerp(accent, Theme.accent(0.6f), 0.5f), true);
+            }
+            int col = sel ? 0xFFFFFFFF : (hov ? Theme.TEXT : Theme.DIM_DARK);
+            int cw2 = Render2D.textWidth(c.title) + 14;
+            int ix = tx + (tw - cw2) / 2;
+            drawTabIcon(ctx, i, ix, y + 10, col);
+            Render2D.text(ctx, c.title, ix + 14, y + 10, col);
+            hits.add(new Hit(tx, y, tw, bh, 2, null, null, c, false, 0));
+        }
+    }
+
+    private void drawTabIcon(DrawContext ctx, int i, int x, int y, int col) {
+        switch (i) {
+            case 0 -> { Render2D.roundOutline(ctx, x, y, 9, 8, 2, col); ctx.fill(x + 2, y + 3, x + 7, y + 4, col); }
+            case 1 -> { Render2D.roundOutline(ctx, x, y + 1, 9, 6, 3, col); ctx.fill(x + 3, y + 3, x + 6, y + 5, col); }
+            case 2 -> { Render2D.roundOutline(ctx, x, y, 9, 9, 4, col); ctx.fill(x + 4, y, x + 5, y + 9, col); }
+            case 3 -> { Render2D.roundOutline(ctx, x, y, 9, 9, 4, col); ctx.fill(x + 4, y + 4, x + 5, y + 7, col); ctx.fill(x + 4, y + 2, x + 5, y + 3, col); }
+            default -> { Render2D.roundOutline(ctx, x, y, 9, 7, 2, col); ctx.fill(x + 3, y + 8, x + 6, y + 9, col); }
+        }
+    }
+
+    private List<Module> visibleModules() {
+        if (query.isEmpty()) return ModuleManager.byCategory(tab);
+        String q = query.toLowerCase(Locale.ROOT);
+        List<Module> out = new ArrayList<>();
+        for (Module m : ModuleManager.all()) {
+            if (m.name.toLowerCase(Locale.ROOT).contains(q) || m.description.toLowerCase(Locale.ROOT).contains(q)) out.add(m);
+        }
+        return out;
+    }
+
+    private void drawContent(DrawContext ctx, Theme t, int mx, int my) {
+        List<Module> mods = visibleModules();
+        int colW2 = (cw - GAP) / 2;
+        int[] colY2 = {0, 0};
+
+        ctx.enableScissor(cx0 - 2, cy0, cx0 + cw + 2, cy0 + ch);
+        // сначала высота, чтобы ограничить прокрутку
+        int[] heights = {0, 0};
+        for (Module m : mods) {
+            int c = heights[0] <= heights[1] ? 0 : 1;
+            heights[c] += cardHeight(m) + GAP;
+        }
+        contentH = Math.max(heights[0], heights[1]);
+        scroll = Math.max(0, Math.min(Math.max(0, contentH - ch), scroll));
+
+        for (Module m : mods) {
+            int c = colY2[0] <= colY2[1] ? 0 : 1;
+            int x = cx0 + c * (colW2 + GAP);
+            int y = cy0 + colY2[c] - (int) scroll;
+            int h = drawCard(ctx, t, m, x, y, colW2, mx, my);
+            colY2[c] += h + GAP;
+        }
+        if (mods.isEmpty()) Render2D.textCentered(ctx, "Ничего не найдено", cx0 + cw / 2, cy0 + 20, Theme.DIM_DARK);
+        ctx.disableScissor();
     }
 
     private int settingsHeight(Module m) {
         int h = 0;
         for (Setting s : m.settings) if (s.isVisible()) h += rowHeight(s);
-        return h > 0 ? h + 4 : 0;
+        return h > 0 ? h + 8 : 0;
+    }
+
+    private int cardHeight(Module m) {
+        return CARD_H + (int) (settingsHeight(m) * m.expandAnim.get());
     }
 
     private int rowHeight(Setting s) {
-        if (s instanceof Setting.ColorPick) return 64;
-        return s instanceof Setting.Num ? 24 : 16;
+        if (s instanceof Setting.ColorPick) return 66;
+        return s instanceof Setting.Num ? 26 : 18;
     }
 
-    private int drawModule(DrawContext ctx, Theme t, Module m, int x, int y, int w, int mx, int my) {
+    private int drawCard(DrawContext ctx, Theme t, Module m, int x, int y, int w, int mx, int my) {
         float ta = m.toggleAnim.get();
         float ea = m.expandAnim.get();
         int sh = (int) (settingsHeight(m) * ea);
+        int h = CARD_H + sh;
+        int accent = Theme.accent(x * 0.004f);
 
-        boolean hov = binding == null && mx >= x && mx < x + w && my >= y && my < y + ROW;
+        boolean inView = my >= cy0 && my < cy0 + ch;
+        boolean hov = binding == null && inView && mx >= x && mx < x + w && my >= y && my < y + CARD_H;
         Animation ha = hover.computeIfAbsent(m, k -> new Animation(0, 16));
         ha.setTarget(hov ? 1 : 0);
         float hv = ha.get();
-        if (hov) hoverDesc = m.description;
 
-        int accent = Theme.accent(y * 0.006f);
-        int base = Render2D.lerp(t.card, 0xFFFFFFFF, 0.05f * hv);
-        int bg = Render2D.lerp(base, accent, 0.30f * ta);
-        int rr = Math.max(2, t.radius - 2);
-        Render2D.roundRect(ctx, x, y, w, ROW + sh, rr, bg);
+        int bg = Render2D.lerp(Render2D.lerp(t.card, 0xFFFFFFFF, 0.04f * hv), accent, 0.17f * ta);
+        Render2D.roundRect(ctx, x, y, w, h, 10, bg);
+        Render2D.roundOutline(ctx, x, y, w, h, 10, Render2D.lerp(0x16FFFFFF, Render2D.alpha(accent, 170), ta));
 
-        Render2D.text(ctx, m.name, x + 6, y + 5, Render2D.lerp(Theme.DIM, Theme.TEXT, Math.max(ta, hv * 0.6f)));
+        int tx = x + 14;
+        Render2D.text(ctx, m.name, tx, y + 8, Render2D.lerp(0xFFE2E4EC, Theme.TEXT, ta));
+        Render2D.text(ctx, clip(m.description, w - 74), tx, y + 21, Theme.DIM_DARK);
 
-        // стрелка справа (если есть настройки) и бинд
-        int rightEdge = x + w - 6;
+        // переключатель
+        int sx = x + w - 14 - 28, sy = y + 11;
+        Render2D.roundRect(ctx, sx, sy, 28, 14, 7, Render2D.lerp(0xFF2E2D36, accent, ta));
+        int kx = sx + 2 + (int) (14 * ta);
+        Render2D.roundRect(ctx, kx, sy + 2, 10, 10, 5, 0xFFFFFFFF);
+
+        // стрелка настроек и бинд
+        int rx = sx - 14;
         if (!m.settings.isEmpty()) {
-            String arrow = ea > 0.5f ? "v" : ">";
-            Render2D.text(ctx, arrow, rightEdge - Render2D.textWidth(arrow), y + 5, Theme.DIM);
-            rightEdge -= Render2D.textWidth(arrow) + 5;
+            chevron(ctx, rx, y + 16, ea > 0.5f, Theme.DIM_DARK);
+            rx -= 12;
         }
-        String bindTxt = binding == m ? "..." : (m.bind == GLFW.GLFW_KEY_UNKNOWN ? null : m.getBindName());
-        if (bindTxt != null) {
-            Render2D.text(ctx, bindTxt, rightEdge - Render2D.textWidth(bindTxt), y + 5, Theme.DIM_DARK);
+        if (binding == m || m.bind != GLFW.GLFW_KEY_UNKNOWN) {
+            String b = binding == m ? "..." : m.getBindName();
+            Render2D.text(ctx, b, rx - Render2D.textWidth(b), y + 8, Theme.DIM_DARK);
         }
-        hits.add(new Hit(x, y, w, ROW, 0, m, null, null));
+        hits.add(new Hit(x, y, w, CARD_H, 0, m, null, null, true, 0));
 
         if (ea > 0.02f && sh > 1) {
-            ctx.enableScissor(x, y + ROW, x + w, y + ROW + sh);
-            int sy = y + ROW + 2;
+            ctx.enableScissor(x, Math.max(y + CARD_H, cy0), x + w, Math.min(y + h, cy0 + ch));
+            Render2D.gradientH(ctx, x + 12, y + CARD_H - 1, w - 24, 1, 0x14FFFFFF, 0x14FFFFFF);
+            int sy2 = y + CARD_H + 4;
             for (Setting s : m.settings) {
                 if (!s.isVisible()) continue;
-                sy += drawSetting(ctx, t, m, s, x, sy, w, ea);
+                sy2 += drawSetting(ctx, m, s, x + 10, sy2, w - 20, ea);
             }
             ctx.disableScissor();
         }
-        return ROW + 2 + sh;
+        return h;
     }
 
-    private int drawSetting(DrawContext ctx, Theme t, Module m, Setting s, int x, int y, int w, float ea) {
+    private void chevron(DrawContext ctx, int x, int y, boolean up, int col) {
+        for (int i = 0; i < 4; i++) {
+            int yy = up ? y + 3 - i : y + i;
+            ctx.fill(x + i, yy, x + i + 1, yy + 1, col);
+            ctx.fill(x + 7 - i, yy, x + 8 - i, yy + 1, col);
+        }
+    }
+
+    private int drawSetting(DrawContext ctx, Module m, Setting s, int x, int y, int w, float ea) {
         boolean active = ea > 0.9f;
+        int accent = Theme.accent(y * 0.004f);
+        String name = Lang.t(s.name);
 
         if (s instanceof Setting.Bool b) {
             b.anim.setTarget(b.get() ? 1 : 0);
             float a = b.anim.get();
-            Render2D.text(ctx, s.name, x + 6, y + 4, 0xFFB8BDD0);
-            int bx = x + w - 17, by = y + 3;
-            Render2D.roundRect(ctx, bx, by, 10, 10, 3, Render2D.lerp(0xFF2C2C3A, Theme.colorA(), a));
-            if (a > 0.05f) Render2D.roundRect(ctx, bx + 3, by + 3, 4, 4, 1, Render2D.mulAlpha(0xFFFFFFFF, a));
-            if (active) hits.add(new Hit(x, y, w, 16, 1, m, s, null));
-            return 16;
+            Render2D.text(ctx, name, x, y + 5, 0xFFC4C8D6);
+            int sx = x + w - 24;
+            Render2D.roundRect(ctx, sx, y + 3, 24, 12, 6, Render2D.lerp(0xFF2E2D36, accent, a));
+            Render2D.roundRect(ctx, sx + 2 + (int) (12 * a), y + 5, 8, 8, 4, 0xFFFFFFFF);
+            if (active) hits.add(new Hit(x, y, w, 18, 1, m, s, null, true, 0));
+            return 18;
         }
 
         if (s instanceof Setting.Num n) {
-            Render2D.text(ctx, s.name, x + 6, y + 3, 0xFFB8BDD0);
+            Render2D.text(ctx, name, x, y + 3, 0xFFC4C8D6);
             String val = n.step >= 1 ? String.valueOf((int) n.get()) : String.format(Locale.ROOT, "%.2f", n.get());
-            Render2D.text(ctx, val, x + w - 6 - Render2D.textWidth(val), y + 3, Theme.DIM);
-
-            int tx = x + 6, tw = w - 12, ty = y + 16;
-            Render2D.roundRect(ctx, tx, ty, tw, 3, 1, 0xFF2C2C3A);
+            Render2D.text(ctx, val, x + w - Render2D.textWidth(val), y + 3, Theme.DIM);
+            int ty = y + 18;
+            Render2D.roundRect(ctx, x, ty, w, 4, 2, 0xFF2E2D36);
             float p = (float) ((n.get() - n.min) / (n.max - n.min));
-            int fw = (int) (tw * p);
-            if (fw > 0) Render2D.roundRectGradient(ctx, tx, ty, Math.max(fw, 2), 3, 1, Theme.colorA(), Theme.colorB(), true);
-            int kx = Math.max(tx, Math.min(tx + tw - 6, tx + fw - 3));
-            Render2D.roundRect(ctx, kx, ty - 2, 7, 7, 3, 0xFFFFFFFF);
-            if (active) hits.add(new Hit(tx, y + 11, tw, 12, 1, m, s, null));
-            return 24;
+            int fw = (int) (w * p);
+            if (fw > 0) Render2D.roundRectGradient(ctx, x, ty, Math.max(fw, 3), 4, 2, accent, Theme.accent(0.6f), true);
+            int kx = Math.max(x, Math.min(x + w - 8, x + fw - 4));
+            Render2D.roundRect(ctx, kx, ty - 2, 8, 8, 4, 0xFFFFFFFF);
+            if (active) hits.add(new Hit(x, y + 12, w, 14, 1, m, s, null, true, 0));
+            return 26;
         }
 
         if (s instanceof Setting.ColorPick cp) {
-            Render2D.text(ctx, s.name, x + 6, y + 3, 0xFFB8BDD0);
-            Render2D.roundRect(ctx, x + w - 24, y + 2, 18, 8, 2, cp.get());
-            int tx = x + 6, tw = w - 12, hy = y + 14, sy = y + 25, shh = 36;
-            for (int i = 0; i < tw; i += 2) {
-                ctx.fill(tx + i, hy, tx + Math.min(tw, i + 2), hy + 7, Theme.hsv(i * 360f / tw, 1f, 1f));
-            }
-            int hx = tx + (int) (cp.h / 360f * (tw - 1));
+            Render2D.text(ctx, name, x, y + 3, 0xFFC4C8D6);
+            Render2D.roundRect(ctx, x + w - 26, y + 2, 26, 9, 4, cp.get());
+            Render2D.roundOutline(ctx, x + w - 26, y + 2, 26, 9, 4, 0x40FFFFFF);
+            int hy = y + 15, sy = y + 26, shh = 36;
+            for (int i = 0; i < w; i += 2) ctx.fill(x + i, hy, x + Math.min(w, i + 2), hy + 7, Theme.hsv(i * 360f / w, 1f, 1f));
+            int hx = x + (int) (cp.h / 360f * (w - 1));
             ctx.fill(hx - 1, hy - 1, hx + 1, hy + 8, 0xFFFFFFFF);
-            for (int i = 0; i < tw; i += 2) {
+            for (int i = 0; i < w; i += 2) {
                 for (int j = 0; j < shh; j += 3) {
-                    ctx.fill(tx + i, sy + j, tx + Math.min(tw, i + 2), sy + Math.min(shh, j + 3),
-                            Theme.hsv(cp.h, i / (float) (tw - 1), 1f - j / (float) (shh - 1)));
+                    ctx.fill(x + i, sy + j, x + Math.min(w, i + 2), sy + Math.min(shh, j + 3),
+                            Theme.hsv(cp.h, i / (float) (w - 1), 1f - j / (float) (shh - 1)));
                 }
             }
-            int mxp = tx + (int) (cp.s * (tw - 1)), myp = sy + (int) ((1f - cp.v) * (shh - 1));
+            int mxp = x + (int) (cp.s * (w - 1)), myp = sy + (int) ((1f - cp.v) * (shh - 1));
             ctx.fill(mxp - 2, myp - 2, mxp + 3, myp + 3, 0xFF000000);
             ctx.fill(mxp - 1, myp - 1, mxp + 2, myp + 2, 0xFFFFFFFF);
-            if (active) hits.add(new Hit(tx, y + 13, tw, 50, 1, m, s, null));
-            return 64;
+            if (active) hits.add(new Hit(x, y + 14, w, 50, 1, m, s, null, true, 0));
+            return 66;
         }
 
         if (s instanceof Setting.Button) {
-            Render2D.roundRect(ctx, x + 6, y + 1, w - 12, 14, 3, 0x30FFFFFF);
-            Render2D.textCentered(ctx, s.name, x + w / 2, y + 4, Theme.TEXT);
-            if (active) hits.add(new Hit(x, y, w, 16, 1, m, s, null));
-            return 16;
+            Render2D.roundRect(ctx, x, y + 1, w, 16, 6, 0x22FFFFFF);
+            Render2D.textCentered(ctx, name, x + w / 2, y + 5, Theme.TEXT);
+            if (active) hits.add(new Hit(x, y, w, 18, 1, m, s, null, true, 0));
+            return 18;
         }
 
         if (s instanceof Setting.Mode md) {
-            Render2D.text(ctx, s.name, x + 6, y + 4, 0xFFB8BDD0);
-            String val = md.get();
-            Render2D.text(ctx, val, x + w - 6 - Render2D.textWidth(val), y + 4, Theme.accent(y * 0.01f));
-            if (active) hits.add(new Hit(x, y, w, 16, 1, m, s, null));
-            return 16;
+            Render2D.text(ctx, name, x, y + 5, 0xFFC4C8D6);
+            String val = Lang.t(md.get());
+            int vw = Render2D.textWidth(val) + 12;
+            Render2D.roundRect(ctx, x + w - vw, y + 1, vw, 16, 8, Render2D.alpha(accent, 50));
+            Render2D.text(ctx, val, x + w - vw + 6, y + 5, accent);
+            if (active) hits.add(new Hit(x, y, w, 18, 1, m, s, null, true, 0));
+            return 18;
         }
         return 0;
+    }
+
+    private void drawFooter(DrawContext ctx, int x0, int y0, int W, int H, int mx, int my, int accent) {
+        int fy = y0 + H - 26;
+        ctx.fill(x0 + 14, fy - 6, x0 + W - 14, fy - 5, 0x14FFFFFF);
+        int x = x0 + 14;
+        if (binding != null) {
+            Render2D.text(ctx, "Нажмите клавишу для «" + binding.name + "»  (ESC — отмена, DEL — убрать)", x, fy + 3, Theme.DIM);
+        } else {
+            String[][] chips = {{"ЛКМ", "вкл / выкл"}, {"ПКМ", "настройки"}, {"СКМ", "клавиша"}};
+            for (String[] c : chips) {
+                int cw2 = Render2D.textWidth(c[0]) + 10;
+                Render2D.roundRect(ctx, x, fy, cw2, 14, 4, 0x1EFFFFFF);
+                Render2D.text(ctx, c[0], x + 5, fy + 3, Theme.DIM);
+                x += cw2 + 5;
+                Render2D.text(ctx, c[1], x, fy + 3, Theme.DIM_DARK);
+                x += Render2D.textWidth(c[1]) + 12;
+            }
+        }
+        Interface itf = ModuleManager.get(Interface.class);
+        int dx = x0 + W - 14 - PRESETS.length * 16;
+        int[] dotColors = {Theme.current().a, PRESETS[1][0], PRESETS[2][0], PRESETS[3][0], PRESETS[4][0]};
+        for (int i = 0; i < PRESETS.length; i++) {
+            int cx = dx + i * 16 + 6, cy = fy + 7;
+            boolean sel = itf != null && itf.presetActive(PRESETS[i][0]);
+            if (sel) Render2D.roundOutline(ctx, cx - 6, cy - 6, 12, 12, 6, Render2D.alpha(0xFFFFFFFF, 200));
+            Render2D.roundRect(ctx, cx - 4, cy - 4, 8, 8, 4, dotColors[i]);
+            hits.add(new Hit(cx - 7, cy - 7, 14, 14, 4, null, null, null, false, i));
+        }
     }
 
     // ─────────────────────────── ввод ───────────────────────────
 
     private void updateSlider(double mx) {
-        double pct = Math.max(0, Math.min(1, (mx - dragX - 0.0) / (double) dragW));
+        double pct = Math.max(0, Math.min(1, (mx - dragX) / (double) dragW));
         dragging.set(dragging.min + pct * (dragging.max - dragging.min));
     }
 
@@ -328,29 +452,27 @@ public class ClickGuiScreen extends Screen {
             binding = null;
             return true;
         }
+        searching = false;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (!h.in(mx, my)) continue;
+            if (h.clipped && (my < cy0 || my >= cy0 + ch)) continue;
 
             switch (h.type) {
                 case 0 -> {
                     Module m = h.module;
-                    if (button == 0) {
-                        m.toggle();
-                    } else if (button == 1) {
+                    if (button == 0) m.toggle();
+                    else if (button == 1) {
                         if (!m.settings.isEmpty()) {
                             m.expanded = !m.expanded;
                             m.expandAnim.setTarget(m.expanded ? 1 : 0);
                         }
-                    } else if (button == 2) {
-                        binding = m;
-                    }
+                    } else if (button == 2) binding = m;
                 }
                 case 1 -> {
                     Setting s = h.setting;
-                    if (s instanceof Setting.Bool b && button == 0) {
-                        b.toggle();
-                    } else if (s instanceof Setting.ColorPick cp && button == 0) {
+                    if (s instanceof Setting.Bool b && button == 0) b.toggle();
+                    else if (s instanceof Setting.ColorPick cp && button == 0) {
                         dragColor = cp;
                         colX = h.x;
                         colY = h.y;
@@ -369,9 +491,18 @@ public class ClickGuiScreen extends Screen {
                         updateSlider(mx);
                     }
                 }
-                case 3 -> {
-                    if (button == 0) moving = h.category;
+                case 2 -> {
+                    if (button == 0) {
+                        tab = h.category;
+                        query = "";
+                        scroll = 0;
+                    }
                 }
+                case 4 -> {
+                    Interface itf = ModuleManager.get(Interface.class);
+                    if (itf != null && button == 0) itf.preset(PRESETS[h.index][0], PRESETS[h.index][1]);
+                }
+                case 5 -> searching = true;
             }
             return true;
         }
@@ -388,12 +519,6 @@ public class ClickGuiScreen extends Screen {
             updateColor(click.x(), click.y());
             return true;
         }
-        if (moving != null) {
-            double[] off = OFFSET.computeIfAbsent(moving, k -> new double[2]);
-            off[0] += dx;
-            off[1] += dy;
-            return true;
-        }
         return super.mouseDragged(click, dx, dy);
     }
 
@@ -401,8 +526,20 @@ public class ClickGuiScreen extends Screen {
     public boolean mouseReleased(Click click) {
         dragging = null;
         dragColor = null;
-        moving = null;
         return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean charTyped(CharInput in) {
+        if (searching && query.length() < 24) {
+            int cp = in.codepoint();
+            if (cp >= 32 && cp != 127) {
+                query += new String(Character.toChars(cp));
+                scroll = 0;
+                return true;
+            }
+        }
+        return super.charTyped(in);
     }
 
     @Override
@@ -417,6 +554,17 @@ public class ClickGuiScreen extends Screen {
                 binding.bind = keyCode;
             }
             binding = null;
+            return true;
+        }
+        if (searching) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER) {
+                searching = false;
+                return true;
+            }
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {

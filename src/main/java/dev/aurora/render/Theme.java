@@ -6,12 +6,13 @@ package dev.aurora.render;
  */
 public enum Theme {
     //            название       акцент A    акцент B    фон окна    сайдбар     карточка    HUD-фон     R  стиль списка        контур
+    OPEN("Open Visual", 0xFFFF8A75, 0xFFE5566B, 0xF2131318, 0xFF0D0D11, 0xFF1C1B22, 0xD9101014, 10, ListStyle.TAG_LEFT, false),
     CAT("Cat Visuals",    0xFFC084FC, 0xFFF472B6, 0xF2181420, 0xFF120F19, 0xFF211B2D, 0xB4141020, 8, ListStyle.PILL,      false),
     NURSULTAN("Nursultan",   0xFF8B5CF6, 0xFF38BDF8, 0xF2121218, 0xFF0D0D12, 0xFF1A1A24, 0xB40D0D14, 6, ListStyle.BAR_RIGHT, false),
     ROCKSTAR("Rockstar",     0xFFFF4D94, 0xFFFFA24D, 0xEE1B1320, 0xFF140E19, 0xFF251A2C, 0xA0140E19, 9, ListStyle.PILL,      false),
     SYSTEM("System DLC",     0xFF00E5FF, 0xFF00FF9C, 0xF00B1114, 0xFF070B0D, 0xFF121B20, 0xC0070B0D, 2, ListStyle.LINE_LEFT, true);
 
-    public enum ListStyle { BAR_RIGHT, PILL, LINE_LEFT }
+    public enum ListStyle { BAR_RIGHT, PILL, LINE_LEFT, TAG_LEFT }
 
     public static final int TEXT = 0xFFFFFFFF;
     public static final int DIM = 0xFF9AA0B4;
@@ -40,7 +41,7 @@ public enum Theme {
         this.outline = outline;
     }
 
-    private static Theme current = CAT;
+    private static Theme current = OPEN;
     /** Множитель скорости анимации акцента (настраивается в модуле Interface). */
     public static float speed = 1f;
 

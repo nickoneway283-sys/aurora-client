@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo === Cat Visuals build ===
+echo === Open Visual build ===
 echo.
 echo [1/2] Proverka Java...
 java -version 2>&1

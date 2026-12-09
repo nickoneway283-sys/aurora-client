@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
 
-/** Главное меню Cat Visuals: анимированный фон, часы, кнопки (по мотивам VortexCore MainMenu). */
+/** Главное меню Open Visual: анимированный фон, часы, кнопки (по мотивам VortexCore MainMenu). */
 public class MainMenuScreen extends Screen {
     private Backdrop backdrop;
     private UiButton single, multi, alt, options, quit;
@@ -21,7 +21,7 @@ public class MainMenuScreen extends Screen {
     private int shake;
 
     public MainMenuScreen() {
-        super(Text.literal("Cat Visuals"));
+        super(Text.literal("Open Visual"));
     }
 
     @Override

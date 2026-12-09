@@ -15,7 +15,7 @@ import net.minecraft.util.math.Vec3d;
 
 /** Расходящееся кольцо на земле при прыжке (и по желанию при приземлении). */
 public class JumpCircle extends Module {
-    private final Setting.Mode style = add(new Setting.Mode("Style", 0, "Ring", "Double", "Disc"));
+    private final Setting.Mode style = add(new Setting.Mode("Style", 0, "Ring", "Double", "Disc", "Wave"));
     private final Setting.Num radius = add(new Setting.Num("Radius", 2.0, 0.5, 5.0, 0.1));
     private final Setting.Num time = add(new Setting.Num("Duration (s)", 0.7, 0.2, 2.0, 0.1));
     private final Setting.Bool land = add(new Setting.Bool("On landing", false));
@@ -63,7 +63,16 @@ public class JumpCircle extends Module {
             double r = 0.2 + radius.get() * ease;
             float alpha = 1f - t;
             int col = Render2D.mulAlpha(Colors.of(theme, color, t * 2f), alpha);
+            Overlay.ring(ctx, c.pos, r * 1.05, Render2D.mulAlpha(col, 0.3f), 36);   // мягкое свечение
+            Overlay.ring(ctx, c.pos, r * 0.95, Render2D.mulAlpha(col, 0.3f), 36);
             switch (style.index()) {
+                case 3 -> {
+                    for (int k = 0; k < 3; k++) {
+                        float tk = Math.max(0f, t - k * 0.18f);
+                        double rk = 0.2 + radius.get() * (1f - (1f - tk) * (1f - tk));
+                        Overlay.ring(ctx, c.pos, rk, Render2D.mulAlpha(col, 1f - k * 0.25f), 36);
+                    }
+                }
                 case 0 -> Overlay.ring(ctx, c.pos, r, col, 36);
                 case 1 -> {
                     Overlay.ring(ctx, c.pos, r, col, 36);

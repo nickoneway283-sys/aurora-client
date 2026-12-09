@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "aurora",
   "version": "${version}",
-  "name": "Cat Visuals",
+  "name": "Open Visual",
   "description": "Visual client: ClickGUI, HUD, notifications. Styles inspired by Nursultan / Rockstar / System DLC.",
   "authors": ["you"],
   "license": "MIT",

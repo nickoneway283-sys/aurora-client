@@ -30,7 +30,7 @@ public class Coordinates extends Module {
             if (mc.world.getRegistryKey() == World.OVERWORLD) text += "  >  " + (x / 8) + " " + (z / 8);
             else if (mc.world.getRegistryKey() == World.NETHER) text += "  >  " + (x * 8) + " " + (z * 8);
         }
-        int[] p = HudLayout.place("coords", 6, 26, Render2D.badgeWidth(text), 16);
+        int[] p = HudLayout.place("coords", (mc.getWindow().getScaledWidth() - Render2D.badgeWidth(text)) / 2, 30, Render2D.badgeWidth(text), 16);
         Render2D.badgeChip(ctx, p[0], p[1], text, Theme.accent(0.3f));
     }
 }

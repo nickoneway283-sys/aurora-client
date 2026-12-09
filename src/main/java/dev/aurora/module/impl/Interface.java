@@ -39,6 +39,22 @@ public class Interface extends Module {
         col2.visible = custom::get;
     }
 
+    /** Быстрый выбор акцента из ClickGUI (точки внизу окна). a == 0 — вернуть цвета стиля. */
+    public void preset(int a, int b) {
+        if (a == 0) {
+            custom.set(false);
+            return;
+        }
+        custom.set(true);
+        col1.setColor(a);
+        col2.setColor(b);
+    }
+
+    public boolean presetActive(int a) {
+        if (a == 0) return !custom.get();
+        return custom.get() && col1.get() == Theme.hsv(Theme.toHsv(a)[0], Theme.toHsv(a)[1], Theme.toHsv(a)[2]);
+    }
+
     /** Модуль настроек нельзя выключить. */
     @Override
     public void setEnabled(boolean value) {

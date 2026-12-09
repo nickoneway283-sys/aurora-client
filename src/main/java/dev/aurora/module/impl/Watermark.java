@@ -13,12 +13,13 @@ import dev.aurora.setting.Setting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 
-/** Компактная плашка слева сверху: [кот] Cat Visuals | ник | fps | ping. */
+/** Компактная плашка слева сверху: [кот] Open Visual | ник | fps | ping. */
 public class Watermark extends Module {
     private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2", "3", "4"));
     private final Setting.Bool user = add(new Setting.Bool("Username", true));
     private final Setting.Bool fps = add(new Setting.Bool("FPS", true));
     private final Setting.Bool ping = add(new Setting.Bool("Ping", true));
+    private final Setting.Bool clock = add(new Setting.Bool("Clock", true));
 
     public Watermark() {
         super("Watermark", "Плашка с названием клиента, ником, FPS и пингом (4 стиля)", Category.HUD, true);
@@ -34,17 +35,21 @@ public class Watermark extends Module {
             parts.add((e == null ? 0 : e.getLatency()) + " ms");
         }
 
+        if (clock.get()) {
+            java.time.LocalTime now = java.time.LocalTime.now();
+            parts.add(String.format("%02d:%02d", now.getHour(), now.getMinute()));
+        }
         final int h = 16;
         String name = AuroraClient.NAME;
 
         int st = style.index();
-        String shown = st == 2 ? "c a t" : st == 3 ? "CAT" : name;
+        String shown = st == 2 ? "o p e n" : st == 3 ? "OV" : name;
         int iconW = st < 2 ? 14 + 5 : 0;
         int w = 6 + iconW + Render2D.textWidth(shown) + (st == 2 ? 6 + Render2D.textWidth("visuals") : 0) + 6;
         for (String p : parts) w += 11 + Render2D.textWidth(p);
         w += 2;
 
-        int[] p = HudLayout.place("watermark", 6, 6, w, h);
+        int[] p = HudLayout.place("watermark", (mc.getWindow().getScaledWidth() - w) / 2, 6, w, h);
         int x = p[0], y = p[1];
         Render2D.panel(ctx, x, y, w, h, false);
         int cx = x + 6;
