@@ -15,7 +15,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
 
 public class AuroraClient implements ClientModInitializer {
-    public static final String NAME = "Aurora";
+    public static final String NAME = "Cat Visuals";
 
     private static KeyBinding openGui;
 

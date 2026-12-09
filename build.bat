@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo === Aurora build ===
+echo === Cat Visuals build ===
 echo.
 echo [1/2] Proverka Java...
 java -version 2>&1
@@ -19,7 +19,7 @@ set RESULT=%errorlevel%
 type build-log.txt
 echo.
 if "%RESULT%"=="0" (
-  echo ===== GOTOVO. Fayl: build\libs\aurora-client-1.0.0.jar =====
+  echo ===== GOTOVO. Fayl: build\libs\cat-visuals-1.0.0.jar =====
 ) else (
   echo ===== OSHIBKA SBORKI. Polnyy log sohranen v build-log.txt - otpravte ego mne =====
 )

@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "id": "aurora",
   "version": "${version}",
-  "name": "Aurora Client",
+  "name": "Cat Visuals",
   "description": "Visual client: ClickGUI, HUD, notifications. Styles inspired by Nursultan / Rockstar / System DLC.",
   "authors": ["you"],
   "license": "MIT",
   "environment": "client",
+  "mixins": ["aurora.mixins.json"],
   "entrypoints": {
     "client": ["dev.aurora.AuroraClient"]
   },

@@ -12,14 +12,14 @@ import dev.aurora.setting.Setting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 
-/** Плашка в левом верхнем углу: название клиента | ник | FPS | пинг. */
+/** Компактная плашка слева сверху: [кот] Cat Visuals | ник | fps | ping. */
 public class Watermark extends Module {
     private final Setting.Bool user = add(new Setting.Bool("Username", true));
     private final Setting.Bool fps = add(new Setting.Bool("FPS", true));
     private final Setting.Bool ping = add(new Setting.Bool("Ping", true));
 
     public Watermark() {
-        super("Watermark", "Client info panel in the top-left", Category.HUD, true);
+        super("Watermark", "Client info pill in the top-left", Category.HUD, true);
     }
 
     @Override
@@ -32,21 +32,24 @@ public class Watermark extends Module {
             parts.add((e == null ? 0 : e.getLatency()) + " ms");
         }
 
+        final int x = 6, y = 6, h = 16;
         String name = AuroraClient.NAME;
-        String sep = " | ";
-        int w = 12 + Render2D.textWidth(name);
-        for (String p : parts) w += Render2D.textWidth(sep) + Render2D.textWidth(p);
 
-        int x = 6, y = 6, h = 16;
-        Render2D.panel(ctx, x, y, w, h, true);
+        int w = 6 + 14 + 5 + Render2D.textWidth(name) + 6;
+        for (String p : parts) w += 11 + Render2D.textWidth(p);
+        w += 2;
 
-        int cx = x + 6;
-        cx += Render2D.gradientText(ctx, name, cx, y + 4, 0f);
-        for (String p : parts) {
-            Render2D.text(ctx, sep, cx, y + 4, Theme.DIM_DARK);
-            cx += Render2D.textWidth(sep);
-            Render2D.text(ctx, p, cx, y + 4, Theme.TEXT);
-            cx += Render2D.textWidth(p);
+        Render2D.panel(ctx, x, y, w, h, false);
+        Render2D.catIcon(ctx, x + 6, y + 1, Theme.accent(0f));
+
+        int cx = x + 6 + 14 + 5;
+        cx += Render2D.gradientText(ctx, name, cx, y + 4, 0.4f);
+        for (int i = 0; i < parts.size(); i++) {
+            cx += 5;
+            ctx.fill(cx, y + 4, cx + 1, y + h - 4, Render2D.alpha(0xFFFFFFFF, 45)); // разделитель
+            cx += 6;
+            Render2D.text(ctx, parts.get(i), cx, y + 4, i == 0 ? Theme.TEXT : Theme.DIM);
+            cx += Render2D.textWidth(parts.get(i));
         }
     }
 }

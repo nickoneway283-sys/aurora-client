@@ -1,4 +1,4 @@
-# Aurora Client (Fabric 1.21.11)
+# Cat Visuals (Fabric 1.21.11)
 
 Визуальная часть клиента: ClickGUI, HUD, уведомления и три пресета оформления.
 Читов/модулей, дающих преимущество в игре, здесь нет — только интерфейс.
@@ -38,3 +38,9 @@
 - Версии в `gradle.properties` (yarn, Fabric API) могли выйти новыми сборками — сверьтесь с https://fabricmc.net/develop и поправьте номера.
 - 1.21.11 — последняя версия с Yarn. Для 26.1+ потребуется миграция на Mojang-маппинги.
 - Отличия от порта 1.21.4: HUD через `HudElementRegistry`, `Click`/`KeyInput` в экране, `Matrix3x2fStack`, `KeyBinding.Category`.
+
+## Новые модули
+- **Viewmodel** (категория Visuals) — положение, размер и поворот рук от первого лица (миксин `HeldItemRendererMixin`).
+- **CustomModel** (Visuals) — подмена вашего скина на встроенный (Cat / Rabbit / Custom), видно только вам и только от 3-го лица (F5).
+  Свой скин: замените `assets/aurora/textures/skins/custom.png` (PNG 64x64) и выберите Model → Custom.
+- Если какой-то миксин не подошёл к версии игры, он пропускается без вылета (`"required": false`), и модуль просто ничего не делает.

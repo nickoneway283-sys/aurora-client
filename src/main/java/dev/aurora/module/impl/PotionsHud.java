@@ -45,8 +45,8 @@ public class PotionsHud extends Module {
         int rowH = 12;
         int w = maxName + maxTime + 24;
         int h = names.size() * rowH + 6;
-        int x = 6, y = 28;
-        Render2D.panel(ctx, x, y, w, h, true);
+        int x = 6, y = 68;
+        Render2D.panel(ctx, x, y, w, h, false);
 
         for (int i = 0; i < names.size(); i++) {
             int ry = y + 4 + i * rowH;

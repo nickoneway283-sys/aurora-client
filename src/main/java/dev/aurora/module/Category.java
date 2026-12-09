@@ -2,6 +2,7 @@ package dev.aurora.module;
 
 public enum Category {
     HUD("HUD"),
+    VISUALS("Visuals"),
     INFO("Info"),
     CLIENT("Client");
 

@@ -140,18 +140,39 @@ public final class Render2D {
         return cx - x;
     }
 
+    /** Логотип: мордочка кота 14x14. */
+    public static void catIcon(DrawContext c, int x, int y, int color) {
+        int dark = 0xFF14101C;
+        for (int r = 0; r < 5; r++) {            // уши
+            c.fill(x + 1, y + r, x + 2 + r, y + r + 1, color);
+            c.fill(x + 13 - 1 - r, y + r, x + 13, y + r + 1, color);
+        }
+        roundRect(c, x, y + 4, 14, 10, 4, color); // голова
+        c.fill(x + 3, y + 8, x + 5, y + 10, dark); // глаза
+        c.fill(x + 9, y + 8, x + 11, y + 10, dark);
+        c.fill(x + 6, y + 11, x + 8, y + 12, 0xFFFFB3D9); // нос
+    }
+
     // ───────────────────────── HUD-панели ─────────────────────────
 
-    /** Стандартная HUD-панель в стиле текущей темы. */
+    /** Минималистичная HUD-панель: без линий и теней по умолчанию. */
     public static void panel(DrawContext c, int x, int y, int w, int h, boolean accentLine) {
         Theme t = Theme.current();
-        int r = t.radius;
-        if (Interface.shadows) shadow(c, x, y, w, h, r, 0xFF000000, 5);
+        int r = Math.min(t.radius, h / 2);
+        if (Interface.shadows) shadow(c, x, y, w, h, r, 0xFF000000, 4);
         roundRect(c, x, y, w, h, r, t.hudBg);
-        if (t.outline) roundOutline(c, x, y, w, h, r, alpha(t.a, 170));
-        if (accentLine && w > r * 2 + 2) {
-            gradientH(c, x + r, y, w - r * 2, 1, Theme.accent(0f), Theme.accent(1.6f));
-        }
+        if (t.outline) roundOutline(c, x, y, w, h, r, alpha(t.a, 150));
+    }
+
+    /** Плашка-«чип» с круглой иконкой слева и текстом. Возвращает ширину. */
+    public static int badgeChip(DrawContext c, int x, int y, String text, int accent) {
+        final int h = 16;
+        int w = 6 + 10 + 5 + textWidth(text) + 7;
+        panel(c, x, y, w, h, false);
+        roundRect(c, x + 3, y + 3, 10, 10, 5, alpha(accent, 60));
+        roundRect(c, x + 6, y + 6, 4, 4, 2, accent);
+        text(c, text, x + 19, y + 4, Theme.TEXT);
+        return w;
     }
 
     /** Строка «ЛЕЙБЛ значение | ЛЕЙБЛ значение». items: {label, value}. */

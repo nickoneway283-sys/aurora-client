@@ -7,7 +7,7 @@ import dev.aurora.setting.Setting;
 
 /** Глобальные настройки оформления: стиль (Nursultan / Rockstar / System DLC), скорость анимаций, тени. */
 public class Interface extends Module {
-    public static boolean shadows = true;
+    public static boolean shadows = false;
     public static boolean dim = true;
 
     private final Setting.Mode style;
@@ -25,7 +25,7 @@ public class Interface extends Module {
 
         style = add(new Setting.Mode("Style", 0, names));
         speed = add(new Setting.Num("Accent speed", 1.0, 0.2, 3.0, 0.1));
-        shadowSetting = add(new Setting.Bool("Shadows", true));
+        shadowSetting = add(new Setting.Bool("Shadows", false));
         dimSetting = add(new Setting.Bool("Dim background", true));
     }
 

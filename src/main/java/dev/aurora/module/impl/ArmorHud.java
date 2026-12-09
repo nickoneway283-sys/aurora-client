@@ -29,7 +29,7 @@ public class ArmorHud extends Module {
         int h = 24;
         int x = mc.getWindow().getScaledWidth() / 2 - w / 2;
         int y = mc.getWindow().getScaledHeight() - 92;
-        Render2D.panel(ctx, x, y, w, h, true);
+        Render2D.panel(ctx, x, y, w, h, false);
 
         int ix = x + 4;
         for (EquipmentSlot s : SLOTS) {

@@ -22,6 +22,9 @@ public final class ModuleManager {
         MODULES.add(new ArmorHud());
         MODULES.add(new PotionsHud());
 
+        MODULES.add(new Viewmodel());
+        MODULES.add(new CustomModel());
+
         MODULES.add(new Coordinates());
         MODULES.add(new Info());
 

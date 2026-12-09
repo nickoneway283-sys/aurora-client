@@ -20,7 +20,7 @@ public class Keystrokes extends Module {
     public void onRender(DrawContext ctx) {
         final int s = 20, g = 2;
         int x0 = 8;
-        int y0 = mc.getWindow().getScaledHeight() / 2 - 36;
+        int y0 = mc.getWindow().getScaledHeight() / 2 - 10;
 
         cell(ctx, 0, "W", x0 + s + g, y0, s, s, mc.options.forwardKey.isPressed());
         cell(ctx, 1, "A", x0, y0 + s + g, s, s, mc.options.leftKey.isPressed());
