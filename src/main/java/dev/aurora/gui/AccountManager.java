@@ -44,8 +44,8 @@ public final class AccountManager {
         } catch (Exception ignored) {}
     }
 
-    public static boolean add(String name) {
-        name = name.trim();
+    public static boolean add(String raw) {
+        final String name = raw.trim();
         if (name.isEmpty() || ACCOUNTS.stream().anyMatch(a -> a.equalsIgnoreCase(name))) return false;
         ACCOUNTS.add(name);
         save();
