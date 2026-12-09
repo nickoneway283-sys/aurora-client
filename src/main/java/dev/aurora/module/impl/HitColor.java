@@ -10,6 +10,7 @@ import dev.aurora.render.Projection;
 import dev.aurora.render.Render2D;
 import dev.aurora.setting.Setting;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.Box;
 
@@ -43,7 +44,7 @@ public class HitColor extends Module {
         float td = mc.getRenderTickCounter().getTickProgress(false);
         if (!Projection.begin(td)) return;
         int col = Colors.of(theme, color, 0f);
-        Box b = last.getBoundingBox().offset(last.getLerpedPos(td).subtract(last.getPos()));
+        Box b = last.getBoundingBox().offset(last.getLerpedPos(td).subtract(new Vec3d(last.getX(), last.getY(), last.getZ())));
         Overlay.box(ctx, b.expand(0.02), Render2D.mulAlpha(col, a * (float) power.get()));
         Overlay.box(ctx, b.expand(0.08 * a), Render2D.mulAlpha(col, a * 0.5f * (float) power.get()));
     }

@@ -58,10 +58,10 @@ public class CustomParticles extends Module {
         if (mc.player == null) return;
         if (onHit.get() && Targeting.justHit()) {
             LivingEntity t = Targeting.get();
-            if (t != null) spawn(t.getPos().add(0, t.getHeight() * 0.6, 0), 0.8, (int) amount.get(), false);
+            if (t != null) spawn(new Vec3d(t.getX(), t.getY() + t.getHeight() * 0.6, t.getZ()), 0.8, (int) amount.get(), false);
         }
         if (ambient.get() && mc.player.age % 3 == 0) {
-            spawn(mc.player.getPos().add(0, 1, 0), 4.0, 1, shape.index() == 3);
+            spawn(new Vec3d(mc.player.getX(), mc.player.getY() + 1, mc.player.getZ()), 4.0, 1, shape.index() == 3);
         }
         boolean snow = shape.index() == 3;
         for (P p : list) {

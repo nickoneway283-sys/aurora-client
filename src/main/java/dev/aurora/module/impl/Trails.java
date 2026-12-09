@@ -37,7 +37,7 @@ public class Trails extends Module {
     @Override
     public void onTick() {
         if (mc.player == null) return;
-        pts.addLast(new Pt(mc.player.getPos().add(0, 0.1, 0), System.currentTimeMillis()));
+        pts.addLast(new Pt(new Vec3d(mc.player.getX(), mc.player.getY() + 0.1, mc.player.getZ()), System.currentTimeMillis()));
         long lim = (long) (length.get() * 1000);
         long now = System.currentTimeMillis();
         while (!pts.isEmpty() && now - pts.peekFirst().t() > lim) pts.pollFirst();
