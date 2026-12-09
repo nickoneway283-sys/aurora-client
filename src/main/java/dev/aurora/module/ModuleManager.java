@@ -1,0 +1,66 @@
+package dev.aurora.module;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.lwjgl.glfw.GLFW;
+
+import dev.aurora.module.impl.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+
+public final class ModuleManager {
+    private static final List<Module> MODULES = new ArrayList<>();
+
+    private ModuleManager() {}
+
+    public static void init() {
+        // порядок регистрации = порядок в ClickGUI
+        MODULES.add(new Watermark());
+        MODULES.add(new ArrayListHud());
+        MODULES.add(new Keystrokes());
+        MODULES.add(new ArmorHud());
+        MODULES.add(new PotionsHud());
+
+        MODULES.add(new Coordinates());
+        MODULES.add(new Info());
+
+        MODULES.add(new Interface());
+    }
+
+    public static List<Module> all() {
+        return MODULES;
+    }
+
+    public static List<Module> byCategory(Category category) {
+        List<Module> out = new ArrayList<>();
+        for (Module m : MODULES) if (m.category == category) out.add(m);
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T extends Module> T get(Class<T> type) {
+        for (Module m : MODULES) if (type.isInstance(m)) return (T) m;
+        return null;
+    }
+
+    public static void onTick() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        long handle = mc.getWindow().getHandle();
+        for (Module m : MODULES) {
+            if (m.isEnabled()) m.onTick();
+            // бинды работают только вне экранов (чат, GUI и т.д.)
+            if (m.bind != GLFW.GLFW_KEY_UNKNOWN && mc.currentScreen == null) {
+                boolean down = GLFW.glfwGetKey(handle, m.bind) == GLFW.GLFW_PRESS;
+                if (down && !m.keyDown) m.toggle();
+                m.keyDown = down;
+            }
+        }
+    }
+
+    public static void onRender(DrawContext ctx) {
+        for (Module m : MODULES) {
+            if (m.isEnabled()) m.onRender(ctx);
+        }
+    }
+}

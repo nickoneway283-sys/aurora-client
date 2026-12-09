@@ -1,0 +1,60 @@
+package dev.aurora.render;
+
+/**
+ * Пресеты оформления. Цвета/радиусы подобраны «по духу» популярных клиентов,
+ * это оригинальные значения, а не копия чужих ассетов.
+ */
+public enum Theme {
+    //            название       акцент A    акцент B    фон окна    сайдбар     карточка    HUD-фон     R  стиль списка        контур
+    NURSULTAN("Nursultan",   0xFF8B5CF6, 0xFF38BDF8, 0xF2121218, 0xFF0D0D12, 0xFF1A1A24, 0xB40D0D14, 6, ListStyle.BAR_RIGHT, false),
+    ROCKSTAR("Rockstar",     0xFFFF4D94, 0xFFFFA24D, 0xEE1B1320, 0xFF140E19, 0xFF251A2C, 0xA0140E19, 9, ListStyle.PILL,      false),
+    SYSTEM("System DLC",     0xFF00E5FF, 0xFF00FF9C, 0xF00B1114, 0xFF070B0D, 0xFF121B20, 0xC0070B0D, 2, ListStyle.LINE_LEFT, true);
+
+    public enum ListStyle { BAR_RIGHT, PILL, LINE_LEFT }
+
+    public static final int TEXT = 0xFFFFFFFF;
+    public static final int DIM = 0xFF9AA0B4;
+    public static final int DIM_DARK = 0xFF5A6074;
+    public static final int GREEN = 0xFF5BE38A;
+    public static final int RED = 0xFFFF5C6C;
+
+    public final String display;
+    public final int a, b;
+    public final int bg, sidebar, card, hudBg;
+    public final int radius;
+    public final ListStyle listStyle;
+    public final boolean outline;
+
+    Theme(String display, int a, int b, int bg, int sidebar, int card, int hudBg,
+          int radius, ListStyle listStyle, boolean outline) {
+        this.display = display;
+        this.a = a;
+        this.b = b;
+        this.bg = bg;
+        this.sidebar = sidebar;
+        this.card = card;
+        this.hudBg = hudBg;
+        this.radius = radius;
+        this.listStyle = listStyle;
+        this.outline = outline;
+    }
+
+    private static Theme current = NURSULTAN;
+    /** Множитель скорости анимации акцента (настраивается в модуле Interface). */
+    public static float speed = 1f;
+
+    public static Theme current() {
+        return current;
+    }
+
+    public static void set(Theme t) {
+        current = t;
+    }
+
+    /** Анимированный градиентный акцент. offset сдвигает фазу (для эффекта «волны»). */
+    public static int accent(float offset) {
+        double p = System.currentTimeMillis() / 1600.0 * Math.PI * 2 * speed + offset;
+        float t = (float) (Math.sin(p) * 0.5 + 0.5);
+        return Render2D.lerp(current.a, current.b, t);
+    }
+}

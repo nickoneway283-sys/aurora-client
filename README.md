@@ -1,0 +1,40 @@
+# Aurora Client (Fabric 1.21.11)
+
+Визуальная часть клиента: ClickGUI, HUD, уведомления и три пресета оформления.
+Читов/модулей, дающих преимущество в игре, здесь нет — только интерфейс.
+
+## Сборка
+Нужны JDK 21 и Gradle (или откройте папку в IntelliJ IDEA — она сама подтянет Gradle).
+
+    gradle wrapper --gradle-version 8.14   # один раз, если нет gradlew
+    ./gradlew build                        # jar окажется в build/libs/
+    ./gradlew runClient                    # запустить Minecraft для теста
+
+Установка: положите jar вместе с Fabric API в папку `mods`.
+
+## Управление
+- **Right Shift** — открыть/закрыть ClickGUI (клавишу можно сменить в настройках управления)
+- ЛКМ по модулю — вкл/выкл, ПКМ — настройки, СКМ — назначить бинд (DEL — снять)
+- Стиль оформления: категория **Client → Interface → Style** (Nursultan / Rockstar / System DLC)
+
+## Структура
+- `render/Render2D` — скруглённые прямоугольники, градиенты, тени, контуры, градиентный текст
+- `render/Theme` — пресеты стилей (цвета, радиус, вид ArrayList, контуры)
+- `render/Animation` — сглаживание, не зависящее от FPS
+- `module/impl/*` — HUD-модули (Watermark, ArrayList, Keystrokes, ArmorHud, Potions, Coordinates, Info, Interface)
+- `gui/ClickGuiScreen` — окно с сайдбаром и карточками модулей, `gui/Notifications` — тосты
+
+## Как добавить свой модуль
+1. Создайте класс в `module/impl`, унаследуйте `Module`, добавьте настройки через `add(new Setting.Bool/Num/Mode(...))`.
+2. Переопределите `onRender(DrawContext)` и/или `onTick()`.
+3. Зарегистрируйте его в `ModuleManager.init()`.
+
+## Что можно улучшить
+- Кастомный шрифт (TTF → bitmap/font provider в ресурспаке), сейчас ванильный.
+- Настоящий блюр фона панелей (шейдер), сейчас — полупрозрачная заливка.
+- Сохранение конфига (JSON) и перетаскиваемые HUD-элементы.
+
+## Заметки по 1.21.11
+- Версии в `gradle.properties` (yarn, Fabric API) могли выйти новыми сборками — сверьтесь с https://fabricmc.net/develop и поправьте номера.
+- 1.21.11 — последняя версия с Yarn. Для 26.1+ потребуется миграция на Mojang-маппинги.
+- Отличия от порта 1.21.4: HUD через `HudElementRegistry`, `Click`/`KeyInput` в экране, `Matrix3x2fStack`, `KeyBinding.Category`.
