@@ -3,6 +3,7 @@ package dev.aurora.module.impl;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.aurora.hud.HudLayout;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.render.Render2D;
@@ -45,7 +46,8 @@ public class PotionsHud extends Module {
         int rowH = 12;
         int w = maxName + maxTime + 24;
         int h = names.size() * rowH + 6;
-        int x = 6, y = 68;
+        int[] pos = HudLayout.place("potions", 6, 68, w, h);
+        int x = pos[0], y = pos[1];
         Render2D.panel(ctx, x, y, w, h, false);
 
         for (int i = 0; i < names.size(); i++) {

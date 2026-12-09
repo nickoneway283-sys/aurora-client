@@ -84,12 +84,30 @@ public abstract class Setting {
             return index;
         }
 
+        public void setIndex(int i) {
+            if (i >= 0 && i < modes.size()) index = i;
+        }
+
         public void next() {
             index = (index + 1) % modes.size();
         }
 
         public void prev() {
             index = (index - 1 + modes.size()) % modes.size();
+        }
+    }
+
+    // ───────────── кнопка ─────────────
+    public static final class Button extends Setting {
+        private final Runnable action;
+
+        public Button(String name, Runnable action) {
+            super(name);
+            this.action = action;
+        }
+
+        public void run() {
+            action.run();
         }
     }
 }

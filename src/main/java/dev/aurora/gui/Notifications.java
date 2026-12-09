@@ -30,7 +30,10 @@ public final class Notifications {
         }
     }
 
+    public static boolean muted;
+
     public static void push(String text, boolean good) {
+        if (muted) return;
         LIST.add(new Entry(text, good));
         if (LIST.size() > 6) LIST.remove(0);
     }

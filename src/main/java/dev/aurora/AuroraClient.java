@@ -2,7 +2,14 @@ package dev.aurora;
 
 import org.lwjgl.glfw.GLFW;
 
+import dev.aurora.config.ConfigManager;
 import dev.aurora.gui.ClickGuiScreen;
+import dev.aurora.module.impl.FtHelper;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import dev.aurora.gui.Notifications;
 import dev.aurora.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
@@ -22,6 +29,22 @@ public class AuroraClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ModuleManager.init();
+        ConfigManager.load("autosave");
+
+        // FT Helper: использование предмета / установка блока (только клиентская сторона)
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (world.isClient()) {
+                FtHelper.onUse(player.getStackInHand(hand), new Vec3d(player.getX(), player.getY(), player.getZ()));
+            }
+            return ActionResult.PASS;
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClient()) {
+                BlockPos bp = hit.getBlockPos().offset(hit.getSide());
+                FtHelper.onUse(player.getStackInHand(hand), new Vec3d(bp.getX() + 0.5, bp.getY(), bp.getZ() + 0.5));
+            }
+            return ActionResult.PASS;
+        });
 
         // с 1.21.9 категория клавиш — отдельный объект и регистрируется один раз
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("aurora", "main"));

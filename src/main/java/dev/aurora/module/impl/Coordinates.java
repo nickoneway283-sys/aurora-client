@@ -1,5 +1,6 @@
 package dev.aurora.module.impl;
 
+import dev.aurora.hud.HudLayout;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.render.Render2D;
@@ -29,6 +30,7 @@ public class Coordinates extends Module {
             if (mc.world.getRegistryKey() == World.OVERWORLD) text += "  >  " + (x / 8) + " " + (z / 8);
             else if (mc.world.getRegistryKey() == World.NETHER) text += "  >  " + (x * 8) + " " + (z * 8);
         }
-        Render2D.badgeChip(ctx, 6, 26, text, Theme.accent(0.3f));
+        int[] p = HudLayout.place("coords", 6, 26, Render2D.badgeWidth(text), 16);
+        Render2D.badgeChip(ctx, p[0], p[1], text, Theme.accent(0.3f));
     }
 }

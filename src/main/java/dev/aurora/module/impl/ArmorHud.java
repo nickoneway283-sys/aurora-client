@@ -1,5 +1,6 @@
 package dev.aurora.module.impl;
 
+import dev.aurora.hud.HudLayout;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.render.Render2D;
@@ -23,12 +24,13 @@ public class ArmorHud extends Module {
 
         boolean any = false;
         for (EquipmentSlot s : SLOTS) if (!mc.player.getEquippedStack(s).isEmpty()) any = true;
-        if (!any) return;
+        if (!any && !HudLayout.editing()) return;
 
         int w = SLOTS.length * 20 + 4;
         int h = 24;
-        int x = mc.getWindow().getScaledWidth() / 2 - w / 2;
-        int y = mc.getWindow().getScaledHeight() - 92;
+        int[] pos = HudLayout.place("armor", mc.getWindow().getScaledWidth() / 2 - w / 2,
+                mc.getWindow().getScaledHeight() - 92, w, h);
+        int x = pos[0], y = pos[1];
         Render2D.panel(ctx, x, y, w, h, false);
 
         int ix = x + 4;

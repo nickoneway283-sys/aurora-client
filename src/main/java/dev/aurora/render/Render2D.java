@@ -118,11 +118,11 @@ public final class Render2D {
     // ───────────────────────── текст ─────────────────────────
 
     public static int textWidth(String s) {
-        return tr().getWidth(s);
+        return tr().getWidth(Fonts.text(s));
     }
 
     public static void text(DrawContext c, String s, int x, int y, int color) {
-        c.drawText(tr(), s, x, y, color, true);
+        c.drawText(tr(), Fonts.text(s), x, y, color, true);
     }
 
     public static void textCentered(DrawContext c, String s, int cx, int y, int color) {
@@ -134,8 +134,8 @@ public final class Render2D {
         int cx = x;
         for (int i = 0; i < s.length(); i++) {
             String ch = s.substring(i, i + 1);
-            c.drawText(tr(), ch, cx, y, Theme.accent(phase + i * 0.15f), true);
-            cx += tr().getWidth(ch);
+            c.drawText(tr(), Fonts.text(ch), cx, y, Theme.accent(phase + i * 0.15f), true);
+            cx += textWidth(ch);
         }
         return cx - x;
     }
@@ -161,13 +161,17 @@ public final class Render2D {
         int r = Math.min(t.radius, h / 2);
         if (Interface.shadows) shadow(c, x, y, w, h, r, 0xFF000000, 4);
         roundRect(c, x, y, w, h, r, t.hudBg);
-        if (t.outline) roundOutline(c, x, y, w, h, r, alpha(t.a, 150));
+        if (t.outline) roundOutline(c, x, y, w, h, r, alpha(Theme.colorA(), 150));
     }
 
     /** Плашка-«чип» с круглой иконкой слева и текстом. Возвращает ширину. */
+    public static int badgeWidth(String text) {
+        return 6 + 10 + 5 + textWidth(text) + 7;
+    }
+
     public static int badgeChip(DrawContext c, int x, int y, String text, int accent) {
         final int h = 16;
-        int w = 6 + 10 + 5 + textWidth(text) + 7;
+        int w = badgeWidth(text);
         panel(c, x, y, w, h, false);
         roundRect(c, x + 3, y + 3, 10, 10, 5, alpha(accent, 60));
         roundRect(c, x + 6, y + 6, 4, 4, 2, accent);

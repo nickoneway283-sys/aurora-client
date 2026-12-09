@@ -21,13 +21,21 @@ public final class ModuleManager {
         MODULES.add(new Keystrokes());
         MODULES.add(new ArmorHud());
         MODULES.add(new PotionsHud());
+        MODULES.add(new TargetHud());
+        MODULES.add(new ArmorWarning());
 
         MODULES.add(new Viewmodel());
         MODULES.add(new CustomModel());
+        MODULES.add(new ChinaHat());
+        MODULES.add(new Predictions());
 
         MODULES.add(new Coordinates());
         MODULES.add(new Info());
+        MODULES.add(new FtHelper());
 
+        MODULES.add(new Sprint());
+        MODULES.add(new Optimizer());
+        MODULES.add(new Configs());
         MODULES.add(new Interface());
     }
 
@@ -62,8 +70,10 @@ public final class ModuleManager {
     }
 
     public static void onRender(DrawContext ctx) {
+        dev.aurora.hud.HudLayout.beginFrame();
         for (Module m : MODULES) {
             if (m.isEnabled()) m.onRender(ctx);
         }
+        dev.aurora.hud.HudLayout.editFrame(ctx);
     }
 }

@@ -29,7 +29,9 @@ import net.minecraft.text.Text;
  * Панели можно перетаскивать за заголовок.
  */
 public class ClickGuiScreen extends Screen {
-    private static final int PW = 116, HEAD = 22, ROW = 17, GAP = 10;
+    private static final int HEAD = 22, ROW = 17, GAP = 8;
+    private static final List<int[]> LAST_PANELS = new ArrayList<>();
+    private int PW = 116;
     private static final EnumMap<Category, double[]> OFFSET = new EnumMap<>(Category.class);
 
     private final Animation open = new Animation(0, 12);
@@ -84,6 +86,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         hits.clear();
+        LAST_PANELS.clear();
         hoverDesc = null;
         Theme t = Theme.current();
         float o = open.get();
@@ -93,11 +96,26 @@ public class ClickGuiScreen extends Screen {
         if (dragging != null) updateSlider(mx);
 
         Category[] cats = Category.values();
+        PW = Math.max(88, Math.min(116, (width - 24 - (cats.length - 1) * GAP) / cats.length));
         for (int i = 0; i < cats.length; i++) drawPanel(ctx, t, cats[i], i, cats.length, mx, my, o);
 
         String foot = hoverDesc != null ? hoverDesc : "LMB toggle   RMB settings   MMB bind   drag header to move";
         if (binding != null) foot = "Press a key for " + binding.name + "   (ESC cancel, DEL clear)";
         Render2D.textCentered(ctx, foot, width / 2, height - 16, Render2D.mulAlpha(Theme.DIM, o));
+    }
+
+    /** Находится ли курсор над какой-либо панелью GUI (для перетаскивания HUD). */
+    public static boolean overPanel(double mx, double my) {
+        for (int[] p : LAST_PANELS) {
+            if (mx >= p[0] && mx < p[0] + p[2] && my >= p[1] && my < p[1] + p[3]) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void removed() {
+        dev.aurora.config.ConfigManager.save("autosave");
+        super.removed();
     }
 
     private int baseX(int index, int n) {
@@ -119,10 +137,11 @@ public class ClickGuiScreen extends Screen {
         for (Module m : mods) h += ROW + 2 + (int) (settingsHeight(m) * m.expandAnim.get());
         h += 4;
 
+        LAST_PANELS.add(new int[]{x, y, PW, h});
         int r = t.radius;
         if (Interface.shadows) Render2D.shadow(ctx, x, y, PW, h, r, 0xFF000000, 8);
         Render2D.roundRect(ctx, x, y, PW, h, r, t.bg);
-        if (t.outline) Render2D.roundOutline(ctx, x, y, PW, h, r, Render2D.alpha(t.a, 150));
+        if (t.outline) Render2D.roundOutline(ctx, x, y, PW, h, r, Render2D.alpha(Theme.colorA(), 150));
 
         // заголовок
         Render2D.textCentered(ctx, cat.title, x + PW / 2, y + 7, Theme.TEXT);
@@ -195,7 +214,7 @@ public class ClickGuiScreen extends Screen {
             float a = b.anim.get();
             Render2D.text(ctx, s.name, x + 6, y + 4, 0xFFB8BDD0);
             int bx = x + w - 17, by = y + 3;
-            Render2D.roundRect(ctx, bx, by, 10, 10, 3, Render2D.lerp(0xFF2C2C3A, t.a, a));
+            Render2D.roundRect(ctx, bx, by, 10, 10, 3, Render2D.lerp(0xFF2C2C3A, Theme.colorA(), a));
             if (a > 0.05f) Render2D.roundRect(ctx, bx + 3, by + 3, 4, 4, 1, Render2D.mulAlpha(0xFFFFFFFF, a));
             if (active) hits.add(new Hit(x, y, w, 16, 1, m, s, null));
             return 16;
@@ -210,11 +229,18 @@ public class ClickGuiScreen extends Screen {
             Render2D.roundRect(ctx, tx, ty, tw, 3, 1, 0xFF2C2C3A);
             float p = (float) ((n.get() - n.min) / (n.max - n.min));
             int fw = (int) (tw * p);
-            if (fw > 0) Render2D.roundRectGradient(ctx, tx, ty, Math.max(fw, 2), 3, 1, t.a, t.b, true);
+            if (fw > 0) Render2D.roundRectGradient(ctx, tx, ty, Math.max(fw, 2), 3, 1, Theme.colorA(), Theme.colorB(), true);
             int kx = Math.max(tx, Math.min(tx + tw - 6, tx + fw - 3));
             Render2D.roundRect(ctx, kx, ty - 2, 7, 7, 3, 0xFFFFFFFF);
             if (active) hits.add(new Hit(tx, y + 11, tw, 12, 1, m, s, null));
             return 24;
+        }
+
+        if (s instanceof Setting.Button) {
+            Render2D.roundRect(ctx, x + 6, y + 1, w - 12, 14, 3, 0x30FFFFFF);
+            Render2D.textCentered(ctx, s.name, x + w / 2, y + 4, Theme.TEXT);
+            if (active) hits.add(new Hit(x, y, w, 16, 1, m, s, null));
+            return 16;
         }
 
         if (s instanceof Setting.Mode md) {
@@ -264,6 +290,8 @@ public class ClickGuiScreen extends Screen {
                     Setting s = h.setting;
                     if (s instanceof Setting.Bool b && button == 0) {
                         b.toggle();
+                    } else if (s instanceof Setting.Button bt) {
+                        if (button == 0) bt.run();
                     } else if (s instanceof Setting.Mode md) {
                         if (button == 0) md.next();
                         else if (button == 1) md.prev();

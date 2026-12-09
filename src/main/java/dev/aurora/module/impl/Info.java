@@ -2,6 +2,7 @@ package dev.aurora.module.impl;
 
 import java.util.Locale;
 
+import dev.aurora.hud.HudLayout;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.render.Render2D;
@@ -32,6 +33,8 @@ public class Info extends Module {
     @Override
     public void onRender(DrawContext ctx) {
         if (!bps.get()) return;
-        Render2D.badgeChip(ctx, 6, 46, String.format(Locale.ROOT, "%.2f bps", speed), Theme.accent(0.9f));
+        String text = String.format(Locale.ROOT, "%.2f bps", speed);
+        int[] p = HudLayout.place("bps", 6, 46, Render2D.badgeWidth(text), 16);
+        Render2D.badgeChip(ctx, p[0], p[1], text, Theme.accent(0.9f));
     }
 }

@@ -1,0 +1,2 @@
+Bundled fonts: Inter (SIL OFL 1.1), Fira Sans (SIL OFL 1.1), Carlito (SIL OFL 1.1),
+DejaVu Sans / Sans Mono (Bitstream Vera license / free), Comic Relief (SIL OFL 1.1).

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.aurora.AuroraClient;
+import dev.aurora.hud.HudLayout;
 import dev.aurora.module.Category;
 import dev.aurora.module.Module;
 import dev.aurora.render.Render2D;
@@ -32,13 +33,15 @@ public class Watermark extends Module {
             parts.add((e == null ? 0 : e.getLatency()) + " ms");
         }
 
-        final int x = 6, y = 6, h = 16;
+        final int h = 16;
         String name = AuroraClient.NAME;
 
         int w = 6 + 14 + 5 + Render2D.textWidth(name) + 6;
         for (String p : parts) w += 11 + Render2D.textWidth(p);
         w += 2;
 
+        int[] p = HudLayout.place("watermark", 6, 6, w, h);
+        int x = p[0], y = p[1];
         Render2D.panel(ctx, x, y, w, h, false);
         Render2D.catIcon(ctx, x + 6, y + 1, Theme.accent(0f));
 
