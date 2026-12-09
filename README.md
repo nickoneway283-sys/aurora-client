@@ -62,3 +62,8 @@
 - Анимации: открытие/закрытие ClickGUI, открытие инвентаря (модуль Animations).
 - Команда в чате: `.cfg dir` (открыть папку), `.cfg list`, `.cfg save <имя>`, `.cfg load <имя>`.
 - Новые функции: AspectRatio, TargetEsp, JumpCircle, BlockOutline, BreakHighlight, CustomParticles, Trails, Fullbright, HitColor, Cosmetics.
+
+## Перенесено из присланных кодов
+- Главное меню и AltManager (офлайн-ники) — свой экран вместо ванильного TitleScreen.
+- Keybinds (панель клавиш), MusicInfo (плеер, нужна библиотека mediaplayerinfo), Snow (частицы Simple/Bounce/Rise).
+- TargetHud: стили 4 и 5. TargetEsp: стили Helix и Atoms.

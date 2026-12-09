@@ -59,6 +59,17 @@ public class AuroraClient implements ClientModInitializer {
             if (client.player != null) ModuleManager.onTick();
         });
 
+        // свой экран вместо ванильного главного меню
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof net.minecraft.client.gui.screen.TitleScreen) {
+                client.execute(() -> {
+                    if (client.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) {
+                        client.setScreen(new dev.aurora.gui.MainMenuScreen());
+                    }
+                });
+            }
+        });
+
         // анимация открытия инвентаря: плавный выезд снизу + затухание
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!(screen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?>)) return;

@@ -24,6 +24,8 @@ public final class ModuleManager {
         MODULES.add(new PotionsHud());
         MODULES.add(new TargetHud());
         MODULES.add(new ArmorWarning());
+        MODULES.add(new Keybinds());
+        MODULES.add(new MusicInfo());
         // VISUALS
         MODULES.add(new Viewmodel());
         MODULES.add(new CustomModel());
@@ -38,6 +40,7 @@ public final class ModuleManager {
         MODULES.add(new BlockOutline());
         MODULES.add(new BreakHighlight());
         MODULES.add(new CustomParticles());
+        MODULES.add(new Snow());
         MODULES.add(new HitColor());
         MODULES.add(new Predictions());
         // INFO

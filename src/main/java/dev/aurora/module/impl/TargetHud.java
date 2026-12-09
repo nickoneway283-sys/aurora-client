@@ -20,10 +20,12 @@ public class TargetHud extends Module {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
-    private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2", "3"));
+    private final Setting.Mode style = add(new Setting.Mode("Style", 0, "1", "2", "3", "4", "5"));
     private final Setting.Bool armor = add(new Setting.Bool("Show armor", true));
 
     private final Animation hp = new Animation(1, 10);
+    private final Animation open = new Animation(0, 14);
+    private LivingEntity lastShown;
 
     public TargetHud() {
         super("TargetHud", "Здоровье существа, на которое вы смотрите", Category.HUD, true);
@@ -33,6 +35,10 @@ public class TargetHud extends Module {
     public void onRender(DrawContext ctx) {
         LivingEntity shown = dev.aurora.module.Targeting.get();
         if (shown == null && HudLayout.editing()) shown = mc.player; // превью для перетаскивания
+        open.setTarget(shown != null && style.index() >= 3 ? 1f : 0f);
+        float oa = open.get();
+        if (shown != null) lastShown = shown;
+        else if (style.index() >= 3 && oa > 0.02f && lastShown != null && !lastShown.isRemoved()) shown = lastShown;
         if (shown == null) return;
 
         Theme t = Theme.current();
@@ -46,6 +52,11 @@ public class TargetHud extends Module {
 
         int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
         int st = style.index();
+
+        if (st >= 3) {
+            drawBig(ctx, shown, st, p, oa, cur, max, name, hpText, sw, sh);
+            return;
+        }
 
         if (st == 2) { // 3: компактная «таблетка»
             int w = Render2D.textWidth(name) + Render2D.textWidth(hpText) + 26;
@@ -80,5 +91,58 @@ public class TargetHud extends Module {
                 ix += 18;
             }
         }
+    }
+
+    /** Стили 4 и 5: аватар, имя, HP и полоса здоровья; плавное появление масштабом. */
+    private void drawBig(DrawContext ctx, LivingEntity e, int st, float p, float oa, float cur, float max,
+                         String name, String hpText, int sw, int sh) {
+        int w = st == 3 ? 150 : 132;
+        int h = st == 3 ? 50 : 52;
+        int[] pos = HudLayout.place("target", sw / 2 + 24, sh / 2 + 18, w, h);
+        int x = pos[0], y = pos[1];
+        float sc = Math.max(0.01f, oa);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(x + w / 2f, y + h / 2f);
+        ctx.getMatrices().scale(sc, sc);
+        ctx.getMatrices().translate(-(x + w / 2f), -(y + h / 2f));
+
+        int bg = st == 3 ? 0xD91E1E1E : 0xF20F0F0F;
+        if (Interface.shadows) Render2D.shadow(ctx, x, y, w, h, 6, 0xFF000000, 4);
+        Render2D.roundRect(ctx, x, y, w, h, 6, bg);
+
+        int av = st == 3 ? 34 : 28;
+        int ax = x + 7, ay = st == 3 ? y + 7 : y + 7;
+        Render2D.roundRectGradient(ctx, ax, ay, av, av, 5, Theme.accent(0f), Theme.accent(0.5f), false);
+        String ini = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
+        Render2D.textCentered(ctx, ini, ax + av / 2, ay + av / 2 - 4, 0xFF14101C);
+
+        int tx = ax + av + 8;
+        int maxW = w - (tx - x) - 8;
+        String shownName = name;
+        while (shownName.length() > 1 && Render2D.textWidth(shownName) > maxW) shownName = shownName.substring(0, shownName.length() - 1);
+        Render2D.text(ctx, shownName, tx, ay + 2, Theme.TEXT);
+        if (st == 3) {
+            Render2D.text(ctx, (int) cur + "hp", tx, ay + 16, Render2D.alpha(0xFFFFFFFF, 90));
+        } else {
+            Render2D.text(ctx, "HP: " + hpText, tx, ay + 14, Theme.DIM);
+        }
+
+        if (st == 4 && armor.get()) {
+            int ix = tx;
+            for (EquipmentSlot s : SLOTS) {
+                ItemStack stack = e.getEquippedStack(s);
+                if (!stack.isEmpty()) ctx.drawItem(stack, ix, y + h - 27);
+                ix += 14;
+            }
+        }
+
+        int bx = x + 7, bw = w - 14, by = y + h - 11;
+        if (st == 4) Render2D.roundRect(ctx, bx, by, bw, 5, 2, 0x30FFFFFF);
+        int fw = (int) (bw * p);
+        if (fw > 0) {
+            if (st == 3) Render2D.roundRect(ctx, bx, by, Math.max(fw, 3), 5, 2, Theme.accent(0.2f));
+            else Render2D.roundRectGradient(ctx, bx, by, Math.max(fw, 3), 5, 2, Render2D.lerp(Theme.RED, Theme.GREEN, p), Theme.accent(0f), true);
+        }
+        ctx.getMatrices().popMatrix();
     }
 }
