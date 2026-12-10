@@ -73,3 +73,9 @@
 
 ## Обновление
 - Логотип вместо кота (render/Logo.java), RadiusHelper и Predictions перенесены из присланных файлов, ArrayList зеркалится у правого края.
+
+## Cosmetics bundle integration
+- The previous projected-screen Cosmetics effect has been replaced with the supplied 3D cosmetic catalogue.
+- Enable **Visuals → Cosmetics**, then choose an item in the **Cosmetic** setting. Select **None** to clear it.
+- The catalogue's Bedrock/Gecko-style geometry and embedded textures are loaded lazily and cached; the cosmetic is rendered on your own player model in third person.
+- Font providers use higher-quality TTF rasterization, and HUD text width measurements are cached to reduce repeated per-frame work.
