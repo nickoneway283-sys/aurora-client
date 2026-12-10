@@ -15,7 +15,6 @@ repositories {
         name = 'Fabric'
         url = 'https://maven.fabricmc.net/'
     }
-
     mavenCentral()
 }
 
@@ -34,7 +33,7 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    it.options.release = 21
 }
 
 java {
